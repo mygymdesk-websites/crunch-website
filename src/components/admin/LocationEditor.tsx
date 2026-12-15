@@ -1,9 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { uploadImage } from "@/lib/actions/content";
-import { updateLocation } from "@/lib/actions/site-settings";
+import {
+  updateLocation,
+  type UpdateLocationResult,
+} from "@/lib/actions/site-settings";
+import {
+  EMPTY_GYM_EXTRAS,
+  MAX_AMENITIES,
+  MAX_AMENITY_LENGTH,
+  MIGRATION_PENDING_NOTICE,
+  type GymExtras,
+  type V2Load,
+} from "@/lib/admin-content";
 import { Button } from "@/components/ui/Button";
 import { CoverImage } from "@/components/ui/CoverImage";
 import { Input } from "@/components/ui/Field";
@@ -16,18 +27,21 @@ import type { SiteLocationAdmin } from "@/lib/supabase/types";
  * `slug` is shown read-only on purpose — enquiry rows, the location cookie and
  * (from Phase 5) order rows all snapshot it, so renaming it in a form would
  * quietly orphan data. Changing a slug is a deliberate migration.
+ *
+ * `extras` carries the V2 display extras, read in a query of their own so the
+ * card above keeps working before the V2 migration is applied.
  */
 export function LocationEditor({
   location,
   canEdit,
+  extras,
 }: {
   location: SiteLocationAdmin;
   canEdit: boolean;
+  extras: V2Load<GymExtras>;
 }) {
   const [pending, startTransition] = useTransition();
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(
-    null,
-  );
+  const [result, setResult] = useState<UpdateLocationResult | null>(null);
   const [hours, setHours] = useState(
     location.hours.length > 0
       ? location.hours
@@ -191,6 +205,7 @@ export function LocationEditor({
                 id={`${location.id}-hl-${index}`}
                 name="hours_label"
                 label={`Day label ${index + 1}`}
+                showLabel={false}
                 defaultValue={row.label}
                 placeholder="Monday – Friday"
                 className="min-w-[160px] flex-auto"
@@ -200,6 +215,7 @@ export function LocationEditor({
                 id={`${location.id}-hv-${index}`}
                 name="hours_value"
                 label={`Hours ${index + 1}`}
+                showLabel={false}
                 defaultValue={row.value}
                 placeholder="05:30 – 22:30"
                 className="min-w-[140px] flex-auto"
@@ -211,7 +227,7 @@ export function LocationEditor({
                   onClick={() =>
                     setHours((rows) => rows.filter((_, i) => i !== index))
                   }
-                  className="mb-1 cursor-pointer rounded-pill border border-line px-3 py-2 text-[11px] font-bold uppercase text-muted hover:border-accent"
+                  className="min-h-11 cursor-pointer rounded-pill border border-line bg-transparent px-3 py-2 text-[11px] font-bold uppercase text-muted hover:border-accent"
                 >
                   Remove
                 </button>
@@ -325,6 +341,8 @@ export function LocationEditor({
         />
       </FieldSet>
 
+      <V2Extras locationId={location.id} load={extras} canEdit={canEdit} />
+
       <label className="mb-5 flex cursor-pointer items-center gap-2.5 text-[13px] text-muted">
         <input
           type="checkbox"
@@ -339,7 +357,15 @@ export function LocationEditor({
       {result ? (
         <p
           role="status"
-          className={`m-0 mb-3.5 text-[13px] ${result.ok ? "text-accent" : "text-accent"}`}
+          className={
+            result.ok && !result.warning
+              ? "m-0 mb-3.5 text-[13px] font-semibold text-ok"
+              : `m-0 mb-3.5 rounded-field border p-3 text-[13px] leading-[1.55] text-text ${
+                  result.ok
+                    ? "border-warn bg-warn-soft"
+                    : "border-accent bg-accent-soft"
+                }`
+          }
         >
           {result.message}
         </p>
@@ -451,5 +477,303 @@ function ImageField({
 
       <p className="m-0 text-[12px] leading-[1.5] text-muted">{error ?? hint}</p>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// V2 display extras
+// ---------------------------------------------------------------------------
+
+/**
+ * Amenities, Google rating, review count and reviews link — content the V2
+ * boards draw that MyGymDesk does not hold. Saved by the card's one Save
+ * button, like everything else here.
+ *
+ * Until the V2 migration is applied the group renders disabled with a notice,
+ * and — because a disabled fieldset submits nothing — the `v2_extras` marker
+ * is absent, so the save is byte-for-byte the pre-V2 one.
+ */
+function V2Extras({
+  locationId,
+  load,
+  canEdit,
+}: {
+  locationId: string;
+  load: V2Load<GymExtras>;
+  canEdit: boolean;
+}) {
+  const live = load.status === "ready";
+  const data = live ? load.data : EMPTY_GYM_EXTRAS;
+  const id = (suffix: string) => `${locationId}-${suffix}`;
+
+  return (
+    <fieldset
+      disabled={!live || !canEdit}
+      aria-labelledby={id("v2-title")}
+      className="mb-5 min-w-0 rounded-[14px] border border-line bg-surface2 p-4 sm:p-5"
+    >
+      {live && canEdit ? <input type="hidden" name="v2_extras" value="1" /> : null}
+
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <span
+          id={id("v2-title")}
+          className="font-display text-[15px] font-semibold uppercase tracking-[.04em] text-text"
+        >
+          V2 display extras
+        </span>
+        <span className="rounded-pill border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] text-muted">
+          New design
+        </span>
+      </div>
+      <p className="m-0 mb-4 max-w-[70ch] text-[12px] leading-[1.55] text-muted">
+        Blocks the new site draws that MyGymDesk doesn&rsquo;t hold. Each one
+        stays hidden on the site until its field is filled.
+      </p>
+
+      {load.status === "pending" ? (
+        <p
+          role="note"
+          className="m-0 mb-4 rounded-field border border-warn bg-warn-soft p-3 text-[13px] font-semibold leading-[1.55] text-text"
+        >
+          {MIGRATION_PENDING_NOTICE}.
+        </p>
+      ) : load.status === "error" ? (
+        <p
+          role="note"
+          className="m-0 mb-4 rounded-field border border-accent bg-accent-soft p-3 text-[13px] leading-[1.55] text-text"
+        >
+          Couldn&rsquo;t load these fields ({load.message}). Saving this card
+          leaves them exactly as they are.
+        </p>
+      ) : null}
+
+      <AmenitiesEditor
+        // Remount on a fresh load so the list reflects what was saved.
+        key={data.amenities.join("\u0000")}
+        locationId={locationId}
+        initial={data.amenities}
+        editable={live && canEdit}
+      />
+
+      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3">
+        <Input
+          id={id("google-rating")}
+          name="google_rating"
+          label="Google rating"
+          type="number"
+          inputMode="decimal"
+          min={1}
+          max={5}
+          step={0.1}
+          placeholder="e.g. 4.7"
+          defaultValue={data.google_rating == null ? "" : data.google_rating.toFixed(1)}
+          hint="Shown next to testimonials on Home. 1.0–5.0; blank hides it."
+        />
+        <Input
+          id={id("google-count")}
+          name="google_review_count"
+          label="Google review count"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          step={1}
+          placeholder="e.g. 312"
+          defaultValue={data.google_review_count == null ? "" : String(data.google_review_count)}
+          hint="Shown next to testimonials on Home."
+        />
+        <Input
+          id={id("google-url")}
+          name="google_reviews_url"
+          label="Google reviews link"
+          type="url"
+          inputMode="url"
+          pattern="https://.*"
+          placeholder="https://g.page/r/…"
+          defaultValue={data.google_reviews_url ?? ""}
+          hint="Shown next to testimonials on Home. https:// links only."
+        />
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * An ordered list of short strings: add, remove, move up/down.
+ *
+ * Every row is a real `name="amenity"` input, so FormData carries the list in
+ * on-screen order. Enter adds a row below instead of submitting the whole gym
+ * card — the one thing a list editor inside a big form must not do.
+ */
+function AmenitiesEditor({
+  locationId,
+  initial,
+  editable,
+}: {
+  locationId: string;
+  initial: string[];
+  editable: boolean;
+}) {
+  const [items, setItems] = useState(() =>
+    initial.map((value, index) => ({ key: index, value })),
+  );
+  const nextKey = useRef(initial.length);
+  const focusKey = useRef<number | null>(null);
+  const inputId = (key: number) => `${locationId}-amenity-${key}`;
+
+  useEffect(() => {
+    if (focusKey.current == null) return;
+    document.getElementById(inputId(focusKey.current))?.focus();
+    focusKey.current = null;
+  });
+
+  const filled = items.filter((item) => item.value.trim()).length;
+  const full = items.length >= MAX_AMENITIES;
+
+  function add(at = items.length) {
+    if (full) return;
+    const key = nextKey.current++;
+    focusKey.current = key;
+    setItems((list) => [...list.slice(0, at), { key, value: "" }, ...list.slice(at)]);
+  }
+
+  function move(index: number, by: -1 | 1) {
+    setItems((list) => {
+      const next = [...list];
+      const [item] = next.splice(index, 1);
+      next.splice(index + by, 0, item);
+      return next;
+    });
+  }
+
+  const labelId = `${locationId}-amenities-label`;
+
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between gap-3">
+        <span
+          id={labelId}
+          className="text-[12px] font-semibold uppercase tracking-[.06em] text-text"
+        >
+          Amenities
+        </span>
+        <span className="text-[12px] tabular-nums text-muted">
+          {filled} / {MAX_AMENITIES}
+        </span>
+      </div>
+      <p className="m-0 mb-2.5 text-[12px] text-muted">
+        Shown on the branch page; hidden when empty.
+      </p>
+
+      {items.length > 0 ? (
+        <ol aria-labelledby={labelId} className="m-0 mb-2.5 grid list-none gap-2 p-0">
+          {items.map((item, index) => (
+            <li key={item.key} className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-auto">
+                <Input
+                  id={inputId(item.key)}
+                  name="amenity"
+                  label={`Amenity ${index + 1}`}
+                  showLabel={false}
+                  value={item.value}
+                  maxLength={MAX_AMENITY_LENGTH}
+                  placeholder="e.g. Steam room"
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setItems((list) =>
+                      list.map((row) => (row.key === item.key ? { ...row, value } : row)),
+                    );
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
+                    add(index + 1);
+                  }}
+                />
+              </div>
+              {editable ? (
+                <>
+                  <RowButton
+                    label={`Move amenity ${index + 1} up`}
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    <path d="M12 19V5M6 11l6-6 6 6" />
+                  </RowButton>
+                  <RowButton
+                    label={`Move amenity ${index + 1} down`}
+                    disabled={index === items.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    <path d="M12 5v14M6 13l6 6 6-6" />
+                  </RowButton>
+                  <RowButton
+                    label={`Remove amenity ${index + 1}`}
+                    onClick={() =>
+                      setItems((list) => list.filter((row) => row.key !== item.key))
+                    }
+                  >
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </RowButton>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="m-0 mb-2.5 rounded-field border border-dashed border-line px-3 py-3 text-[13px] text-muted">
+          None yet — the Amenities block is hidden on this branch page.
+        </p>
+      )}
+
+      {editable ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" size="xs" disabled={full} onClick={() => add()}>
+            Add an amenity
+          </Button>
+          <span className="text-[12px] text-muted">
+            {full
+              ? `That's the maximum of ${MAX_AMENITIES}.`
+              : "Blank rows are ignored. Press Enter for another row."}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function RowButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-field border border-line bg-transparent text-text transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-line"
+    >
+      <svg
+        aria-hidden="true"
+        width={16}
+        height={16}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {children}
+      </svg>
+    </button>
   );
 }

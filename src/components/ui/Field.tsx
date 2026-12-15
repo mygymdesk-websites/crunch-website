@@ -37,7 +37,7 @@ function FieldShell({
         htmlFor={id}
         className={
           showLabel
-            ? "text-[12px] font-semibold uppercase tracking-[.06em] text-ink"
+            ? "text-[12px] font-semibold uppercase tracking-[.06em] text-text"
             : "sr-only"
         }
       >

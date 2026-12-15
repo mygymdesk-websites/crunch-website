@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { Logo } from "@/components/site/Logo";
 import { cn } from "@/lib/cn";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
@@ -12,10 +13,11 @@ import type { AdminUser } from "@/lib/supabase/types";
 /**
  * Admin chrome — a persistent left rail on desktop, a drawer below `lg`.
  *
- * Same design tokens as the public site, no separate theme. Icons are inline
- * SVG on `currentColor` rather than a new dependency: four glyphs do not
- * justify an icon package, and inheriting the colour means the active and
- * muted states need no icon-specific styling.
+ * Same design tokens as the public site. The admin alone keeps a dark theme
+ * (the V2 public site is light only), so its switch lives here, in the rail.
+ * Icons are inline SVG on `currentColor` rather than a new dependency: a few
+ * glyphs do not justify an icon package, and inheriting the colour means the
+ * active and muted states need no icon-specific styling.
  */
 
 /** Nav items. `ready: false` parks a section with a chip; nothing is parked now. */
@@ -42,6 +44,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   async function signOut() {
     await getBrowserSupabase()?.auth.signOut();
@@ -104,10 +107,25 @@ export function AdminShell({
           </span>
         </div>
 
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-pressed={theme === "dark"}
+          className="mb-1 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-field border-0 bg-transparent px-3 py-2 text-left text-[11px] font-bold uppercase tracking-[.08em] text-muted transition-colors hover:text-text"
+        >
+          <span aria-hidden="true" className="grid h-4 w-4 place-items-center">
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          </span>
+          Dark mode
+          <span className="ml-auto text-[10px] tracking-[.1em]">
+            {theme === "dark" ? "On" : "Off"}
+          </span>
+        </button>
+
         <Link
           href="/"
           onClick={() => setMenuOpen(false)}
-          className="mb-2 flex items-center gap-2 rounded-field px-3 py-2 text-[11px] font-bold uppercase tracking-[.08em] text-muted transition-colors hover:text-text"
+          className="mb-2 flex min-h-11 items-center gap-2 rounded-field px-3 py-2 text-[11px] font-bold uppercase tracking-[.08em] text-muted transition-colors hover:text-text"
         >
           <span aria-hidden="true" className="grid h-4 w-4 place-items-center">
             <ExternalIcon />
@@ -118,7 +136,7 @@ export function AdminShell({
         <button
           type="button"
           onClick={signOut}
-          className="w-full cursor-pointer rounded-pill border border-line bg-transparent px-4 py-2 text-[11px] font-bold uppercase tracking-[.08em] text-text transition-colors hover:border-accent"
+          className="min-h-11 w-full cursor-pointer rounded-pill border border-line bg-transparent px-4 py-2 text-[11px] font-bold uppercase tracking-[.08em] text-text transition-colors hover:border-accent"
         >
           Sign out
         </button>
@@ -132,7 +150,7 @@ export function AdminShell({
       <aside className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <div className="flex items-center gap-2.5 border-b border-line px-4 py-4">
           <Logo href="/admin" />
-          <span className="rounded-pill bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-accent">
+          <span className="rounded-pill bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-accent-text">
             Admin
           </span>
         </div>
@@ -143,7 +161,7 @@ export function AdminShell({
         {/* Mobile bar — the rail collapses to this below `lg`. */}
         <header className="sticky top-0 z-50 flex items-center gap-3 border-b border-line bg-surface px-4 py-3 lg:hidden">
           <Logo href="/admin" />
-          <span className="rounded-pill bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-accent">
+          <span className="rounded-pill bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-accent-text">
             Admin
           </span>
           <div className="flex-auto" />
@@ -239,6 +257,23 @@ function TruckIcon() {
       <path d="M14 10h4l3 3v3h-7z" />
       <circle cx="7" cy="18" r="1.6" />
       <circle cx="17" cy="18" r="1.6" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg {...SVG} width={14} height={14}>
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg {...SVG} width={14} height={14}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
     </svg>
   );
 }

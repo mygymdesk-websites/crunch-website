@@ -12,6 +12,13 @@ import {
   setSiteImage,
   uploadImage,
 } from "@/lib/actions/content";
+import {
+  MAX_ASK_ME_ABOUT,
+  MAX_PT_LEVEL,
+  MIGRATION_PENDING_NOTICE,
+  type TrainerExtras,
+  type V2Load,
+} from "@/lib/admin-content";
 import type { ImageSlot } from "@/lib/trainers";
 
 interface TrainerRow {
@@ -34,6 +41,9 @@ interface Draft {
   imageUrl: string;
   displayOrder: number;
   isPublished: boolean;
+  /** V2 — only sent to the server once the migration is applied. */
+  askMeAbout: string;
+  ptLevel: string;
 }
 
 const BLANK: Draft = {
@@ -44,9 +54,11 @@ const BLANK: Draft = {
   imageUrl: "",
   displayOrder: 0,
   isPublished: false,
+  askMeAbout: "",
+  ptLevel: "",
 };
 
-function toDraft(row: TrainerRow): Draft {
+function toDraft(row: TrainerRow, extras: TrainerExtras | undefined): Draft {
   return {
     id: row.id,
     name: row.name,
@@ -56,6 +68,8 @@ function toDraft(row: TrainerRow): Draft {
     imageUrl: row.image_url ?? "",
     displayOrder: row.display_order,
     isPublished: row.is_published,
+    askMeAbout: extras?.ask_me_about ?? "",
+    ptLevel: extras?.pt_level ?? "",
   };
 }
 
@@ -64,13 +78,20 @@ const SLOT_LABEL: Record<string, string> = {
   about_hero: "About page hero",
 };
 
+/**
+ * `trainerExtras` holds the V2 coach fields ("Ask me about", PT level), read
+ * in a query of their own: before the V2 migration it is `pending`, the two
+ * fields render disabled with a notice, and saves leave them out entirely.
+ */
 export function ContentBoard({
   trainers,
+  trainerExtras,
   images,
   locations,
   canEdit,
 }: {
   trainers: TrainerRow[];
+  trainerExtras: V2Load<Record<string, TrainerExtras>>;
   images: Array<{ slot: string; url: string | null; alt: string | null }>;
   locations: Array<{ id: string; name: string }>;
   canEdit: boolean;
@@ -78,15 +99,23 @@ export function ContentBoard({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+
+  const extrasLive = trainerExtras.status === "ready";
+  const extrasFor = (id: string) =>
+    trainerExtras.status === "ready" ? trainerExtras.data[id] : undefined;
 
   function run(action: () => Promise<{ ok: boolean; message?: string }>) {
     setMessage(null);
+    setNotice(null);
     startTransition(async () => {
       const result = await action();
       if (!result.ok) setMessage(result.message ?? "That didn't work.");
       else {
         setDraft(null);
+        // A success can still carry a caveat (V2 fields not saved).
+        if (result.message) setNotice(result.message);
         router.refresh();
       }
     });
@@ -109,9 +138,14 @@ export function ContentBoard({
           {message}
         </p>
       ) : null}
+      {notice ? (
+        <p className="m-0 rounded-field border border-warn bg-warn-soft p-3 text-[13px]" role="status">
+          {notice}
+        </p>
+      ) : null}
 
       {/* ------------------------------------------------------------ images */}
-      <section>
+      <section id="photography" className="scroll-mt-24">
         <h2 className="mb-1 font-display text-[18px] font-semibold uppercase">
           Photography
         </h2>
@@ -141,7 +175,7 @@ export function ContentBoard({
       </section>
 
       {/* ---------------------------------------------------------- trainers */}
-      <section>
+      <section id="coaches" className="scroll-mt-24">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="m-0 font-display text-[18px] font-semibold uppercase">
@@ -163,6 +197,7 @@ export function ContentBoard({
           <TrainerForm
             draft={draft}
             locations={locations}
+            extras={trainerExtras}
             pending={pending}
             onChange={setDraft}
             onUpload={upload}
@@ -178,6 +213,11 @@ export function ContentBoard({
                   imageUrl: draft.imageUrl || null,
                   displayOrder: draft.displayOrder,
                   isPublished: draft.isPublished,
+                  // Omitted (not blanked) while the migration is pending, so
+                  // the write never names a column that isn't there yet.
+                  ...(extrasLive
+                    ? { askMeAbout: draft.askMeAbout, ptLevel: draft.ptLevel }
+                    : {}),
                 }),
               )
             }
@@ -207,6 +247,9 @@ export function ContentBoard({
                   <span className="block text-[14px] font-bold">{trainer.name}</span>
                   <span className="mt-0.5 block text-[12px] text-muted">
                     {trainer.role || "No title set"}
+                    {extrasFor(trainer.id)?.pt_level
+                      ? ` · ${extrasFor(trainer.id)?.pt_level}`
+                      : ""}
                     {trainer.location_id
                       ? ` · ${locations.find((l) => l.id === trainer.location_id)?.name ?? "—"}`
                       : " · All branches"}
@@ -225,8 +268,8 @@ export function ContentBoard({
                   <>
                     <button
                       type="button"
-                      onClick={() => setDraft(toDraft(trainer))}
-                      className="shrink-0 cursor-pointer rounded-pill border border-line bg-transparent px-4 py-2 text-[11px] font-bold uppercase tracking-[.08em]"
+                      onClick={() => setDraft(toDraft(trainer, extrasFor(trainer.id)))}
+                      className="min-h-11 shrink-0 cursor-pointer rounded-pill border border-line bg-transparent px-4 py-2 text-[11px] font-bold uppercase tracking-[.08em] text-text"
                     >
                       Edit
                     </button>
@@ -234,7 +277,7 @@ export function ContentBoard({
                       type="button"
                       disabled={pending}
                       onClick={() => run(() => deleteTrainer(trainer.id))}
-                      className="shrink-0 cursor-pointer border-0 bg-transparent text-[11px] uppercase tracking-[.08em] text-muted underline disabled:opacity-50"
+                      className="min-h-11 shrink-0 cursor-pointer border-0 bg-transparent px-1 text-[11px] uppercase tracking-[.08em] text-muted underline disabled:opacity-50"
                     >
                       Remove
                     </button>
@@ -335,6 +378,7 @@ function ImageSlotCard({
 function TrainerForm({
   draft,
   locations,
+  extras,
   pending,
   onChange,
   onUpload,
@@ -343,6 +387,7 @@ function TrainerForm({
 }: {
   draft: Draft;
   locations: Array<{ id: string; name: string }>;
+  extras: V2Load<unknown>;
   pending: boolean;
   onChange: (draft: Draft) => void;
   onUpload: (file: File, onUrl: (url: string) => void) => Promise<void>;
@@ -404,11 +449,67 @@ function TrainerForm({
         />
       </div>
 
+      <fieldset
+        disabled={extras.status !== "ready"}
+        aria-labelledby="t-v2-title"
+        className="mt-4 min-w-0 rounded-[14px] border border-line bg-surface2 p-4"
+      >
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span
+            id="t-v2-title"
+            className="font-display text-[14px] font-semibold uppercase tracking-[.04em] text-text"
+          >
+            V2 coach card extras
+          </span>
+          <span className="rounded-pill border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] text-muted">
+            New design
+          </span>
+        </div>
+
+        {extras.status === "pending" ? (
+          <p
+            role="note"
+            className="m-0 mb-3 rounded-field border border-warn bg-warn-soft p-3 text-[13px] font-semibold leading-[1.55] text-text"
+          >
+            {MIGRATION_PENDING_NOTICE}.
+          </p>
+        ) : extras.status === "error" ? (
+          <p
+            role="note"
+            className="m-0 mb-3 rounded-field border border-accent bg-accent-soft p-3 text-[13px] leading-[1.55] text-text"
+          >
+            Couldn&rsquo;t load these fields ({extras.message}). Saving leaves
+            them as they are.
+          </p>
+        ) : null}
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <Input
+            id="t-ask"
+            label="Ask me about"
+            placeholder="e.g. tight hamstrings"
+            maxLength={MAX_ASK_ME_ABOUT}
+            value={draft.askMeAbout}
+            onChange={(e) => set("askMeAbout", e.target.value)}
+            hint={`Shown on the coach card as “Ask me about: …”. ${draft.askMeAbout.length}/${MAX_ASK_ME_ABOUT}`}
+          />
+          <Input
+            id="t-pt"
+            label="PT level"
+            placeholder="e.g. Senior PT"
+            maxLength={MAX_PT_LEVEL}
+            value={draft.ptLevel}
+            onChange={(e) => set("ptLevel", e.target.value)}
+            hint={`Optional. Blank hides it. ${draft.ptLevel.length}/${MAX_PT_LEVEL}`}
+          />
+        </div>
+      </fieldset>
+
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <span className="h-[64px] w-[64px] shrink-0 overflow-hidden rounded-full">
           <CoverImage src={draft.imageUrl || null} alt="" placeholderLabel="" />
         </span>
-        <label className="cursor-pointer rounded-pill border border-line px-4 py-2 text-[11px] font-bold uppercase tracking-[.08em]">
+        <label className="cursor-pointer rounded-pill border border-line px-4 py-2 text-[11px] font-bold uppercase tracking-[.08em] text-text">
           {busy ? "Uploading…" : "Upload a photo"}
           <input
             type="file"
@@ -424,9 +525,10 @@ function TrainerForm({
           />
         </label>
 
-        <label className="flex cursor-pointer items-center gap-2 text-[12px] font-bold uppercase tracking-[.08em]">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[12px] font-bold uppercase tracking-[.08em] text-text">
           <input
             type="checkbox"
+            className="h-4 w-4 accent-accent"
             checked={draft.isPublished}
             onChange={(e) => set("isPublished", e.target.checked)}
           />

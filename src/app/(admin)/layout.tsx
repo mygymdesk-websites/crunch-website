@@ -7,6 +7,7 @@ import { themeFromCookie } from "@/lib/theme";
 import { THEME_STORAGE_KEY } from "@/lib/site";
 
 import "../globals.css";
+import "./admin-theme.css";
 
 /**
  * Root layout for /admin.
