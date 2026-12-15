@@ -14,6 +14,7 @@ import { formatPhone } from "@/lib/format";
 import { telLink, whatsappLink } from "@/lib/location-format";
 import { NAV_LINKS } from "@/lib/site";
 import { LocationMenu } from "./LocationMenu";
+import { Logo } from "./Logo";
 
 /** Open/closed line for the ink top bar, computed on the server in IST. */
 export interface HeaderStatus {
@@ -118,7 +119,7 @@ export function Header({
       {/* Main bar */}
       <div className="border-b border-line bg-white">
         <div className="mx-auto flex min-h-[68px] w-full max-w-content items-center justify-between gap-x-6 px-4 sm:px-8 min-[1280px]:min-h-[76px]">
-          <Logo />
+          <Logo priority />
 
           <nav
             aria-label="Main"
@@ -212,17 +213,6 @@ export function Header({
   );
 }
 
-function Logo() {
-  return (
-    <Link
-      href="/"
-      aria-label="Crunch Fitness — home"
-      className="shrink-0 font-display text-[24px] font-bold uppercase leading-none tracking-[.01em] text-ink hover:text-ink sm:text-[28px]"
-    >
-      Crunch<span className="text-accent">.</span>
-    </Link>
-  );
-}
 
 /** Full-height sheet from the right (Mobile board, note 1). */
 function MobileMenu({
@@ -260,9 +250,7 @@ function MobileMenu({
         )}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <span className="font-display text-[24px] font-bold uppercase">
-            Crunch<span className="text-accent">.</span>
-          </span>
+          <Logo size="menu" href={null} />
           <button
             type="button"
             onClick={onClose}

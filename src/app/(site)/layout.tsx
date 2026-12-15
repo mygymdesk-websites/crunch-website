@@ -33,7 +33,8 @@ const oswald = Oswald({
 
 const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  // 800 for the pin-code gym art (heavy outlined PIN + area name).
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-archivo",
   display: "swap",
 });

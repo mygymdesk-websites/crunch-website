@@ -149,7 +149,7 @@ export function AdminShell({
       {/* Desktop rail — persistent, full height, its own scroll. */}
       <aside className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <div className="flex items-center gap-2.5 border-b border-line px-4 py-4">
-          <Logo href="/admin" />
+          <Logo href="/admin" size="admin" />
           <span className="rounded-pill bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-accent-text">
             Admin
           </span>
@@ -160,7 +160,7 @@ export function AdminShell({
       <div className="min-w-0">
         {/* Mobile bar — the rail collapses to this below `lg`. */}
         <header className="sticky top-0 z-50 flex items-center gap-3 border-b border-line bg-surface px-4 py-3 lg:hidden">
-          <Logo href="/admin" />
+          <Logo href="/admin" size="admin" />
           <span className="rounded-pill bg-accent-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[.14em] text-accent-text">
             Admin
           </span>

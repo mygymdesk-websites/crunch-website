@@ -10,6 +10,7 @@ import { Heading } from "@/components/ui/Primitives";
 import { TRANSPORT_MESSAGE, isTransportFailure } from "@/lib/auth-errors";
 import { isValidEmail } from "@/lib/format";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
+import { Logo } from "@/components/site/Logo";
 
 type Phase = "signIn" | "working" | "forgot" | "sent";
 
@@ -270,8 +271,13 @@ export function AdminSignIn({ notice }: { notice?: string }) {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto grid min-h-[70vh] w-full max-w-[420px] place-items-center px-5 py-16">
-      <div className="w-full rounded-[16px] border border-line bg-surface p-[clamp(26px,4vw,36px)]">
-        {children}
+      <div className="w-full">
+        <div className="mb-6 flex justify-center">
+          <Logo size="auth" href={null} priority />
+        </div>
+        <div className="w-full rounded-[16px] border border-line bg-surface p-[clamp(26px,4vw,36px)]">
+          {children}
+        </div>
       </div>
     </div>
   );

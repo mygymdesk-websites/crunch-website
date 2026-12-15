@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { CoachCard } from "@/components/shared/CoachCard";
 import { SessionCard } from "@/components/shared/SessionCard";
 import { ProductCard } from "@/components/shop/ProductCard";
-import { CoverImage } from "@/components/ui/CoverImage";
 import {
   ArrowLink,
   Badge,
@@ -23,6 +22,7 @@ import type { Trainer } from "@/lib/trainers";
 import { CallbackForm } from "./CallbackForm";
 import { HomeMemberships, type MembershipCardView } from "./HomeMemberships";
 import { MakeMyGymButton } from "./MakeMyGymButton";
+import { PinCodeArt } from "./PinCodeArt";
 
 /**
  * The Home page sections below the hero, in board order (Home board §2–§10).
@@ -160,7 +160,7 @@ export function HomeGymPicker({ eyebrow, gyms }: { eyebrow: string; gyms: GymCar
         }
       />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-6">
-        {gyms.map(({ location: gym, selected, hours, classesToday }) => {
+        {gyms.map(({ location: gym, selected, hours, classesToday }, index) => {
           const address = [gym.address_line1, gym.address_line2].filter(Boolean).join(", ");
           const transit = gym.transit_note?.trim();
           return (
@@ -173,13 +173,8 @@ export function HomeGymPicker({ eyebrow, gyms }: { eyebrow: string; gyms: GymCar
                   : "border border-card-line",
               )}
             >
-              <div className="aspect-[2/1] bg-cream">
-                <CoverImage
-                  src={gym.card_image_url}
-                  alt={gym.name}
-                  placeholderLabel={`${gym.short_name} photo`}
-                />
-              </div>
+              {/* The board's "Pin code" art: first gym on ink, the next on white. */}
+              <PinCodeArt location={gym} tone={index % 2 === 0 ? "ink" : "light"} />
               <div className="p-5 sm:p-[22px]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="m-0 font-display text-[28px] font-bold uppercase leading-[1.02] tracking-[.01em]">

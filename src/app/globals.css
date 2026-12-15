@@ -395,6 +395,17 @@
   }
 }
 
+/* Logo: light-ground file by default, dark-ground file in the admin's dark theme. */
+.logo-dark {
+  display: none !important;
+}
+[data-theme="dark"] .logo-light {
+  display: none !important;
+}
+[data-theme="dark"] .logo-dark {
+  display: block !important;
+}
+
 /* The printed site header must not repeat mid-page (client fix list). */
 @media print {
   header[data-site-header] {

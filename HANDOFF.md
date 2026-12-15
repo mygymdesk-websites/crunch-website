@@ -36,6 +36,23 @@ works at 390 px (mobile sheet menu, sticky Try it free / Plans bar on marketing
 pages). `?gym=<slug>` on any URL selects that gym (cookie + URL, per the
 client's global rules).
 
+### Logo and pin-code gym art (15/12/26)
+
+- **Logo = the client's artwork** ("Crunch Logo white.png" / "Crunch Logo Black.png", Dec 2026), now the default
+  everywhere: header, mobile menu, footer (white-linework version on the ink band), admin rail, admin sign-in and
+  password reset. Files in `public/brand/`: `crunch-logo[-sm].webp` (light grounds) and `crunch-logo-dark[-sm].webp`
+  (dark grounds, made transparent by recolouring the light file's black linework to white; the client's black file
+  has a solid black box). `<Logo>` (`src/components/site/Logo.tsx`) picks the file; the admin's dark theme swaps it
+  in CSS. 1200 px PNG masters are next to them.
+- **Favicon / app icons** (`src/app/favicon.ico`, `icon.png`, `apple-icon.png`): the fists emblem in white on ink.
+  The old placeholder `icon.svg` is removed.
+- **Social share image**: `src/app/(site)/opengraph-image.png` + `twitter-image.png` (logo on ink with the hazard
+  stripe). They sit in `(site)/` because the site layout's `openGraph` object would otherwise replace a root-level
+  file. Branch pages keep their own hero as the share image.
+- **"Pick your home floor"** follows the board's "Pin code" art: `PinCodeArt` draws it from `site_settings`
+  (PIN = `postal_code`, label = name minus "Crunch Fitness, "), first gym on ink, the next on white, so it is
+  sharp at any size and a third gym needs no new file. The admin's card images are still used on About.
+
 ### Decisions taken with the account owner (15/12/26)
 
 - **Member account = restyle what exists** (sign-in + My Orders). The board's

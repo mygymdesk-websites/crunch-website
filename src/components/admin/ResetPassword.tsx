@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/Modal";
 import { Heading } from "@/components/ui/Primitives";
 import { TRANSPORT_MESSAGE, isTransportFailure } from "@/lib/auth-errors";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
+import { Logo } from "@/components/site/Logo";
 
 /**
  * Set a new password, reached from a recovery link.
@@ -78,6 +79,10 @@ export function ResetPassword({ signedIn }: { signedIn: boolean }) {
 
   return (
     <div className="mx-auto grid min-h-[70vh] w-full max-w-[420px] place-items-center px-5 py-16">
+      <div className="w-full">
+      <div className="mb-6 flex justify-center">
+        <Logo size="auth" href={null} priority />
+      </div>
       <div className="w-full rounded-[16px] border border-line bg-surface p-[clamp(26px,4vw,36px)]">
         {busy ? (
           <Spinner label="Saving…" />
@@ -146,6 +151,7 @@ export function ResetPassword({ signedIn }: { signedIn: boolean }) {
             </div>
           </form>
         )}
+      </div>
       </div>
     </div>
   );

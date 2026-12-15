@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { Eyebrow, GhostText, StripeBand } from "@/components/ui/Primitives";
+import { Logo } from "./Logo";
 import { formatPhone } from "@/lib/format";
 import { locationHoursLine } from "@/lib/hours";
 import { addressLines, telLink, whatsappLink } from "@/lib/location-format";
@@ -59,9 +60,7 @@ export function Footer({
       <footer className="border-t border-ink-line bg-ink text-ink-text">
         <div className="mx-auto grid w-full max-w-content grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8 px-5 pb-10 pt-14 sm:px-8">
           <div>
-            <div className="font-display text-[28px] font-bold uppercase leading-none text-white">
-              Crunch<span className="text-accent">.</span>
-            </div>
+            <Logo size="footer" onInk href="/" />
             <p className="m-0 mt-3 text-[13px]">
               {TAGLINE}
               <br />
