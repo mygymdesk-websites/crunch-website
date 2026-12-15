@@ -2,27 +2,43 @@
 
 import { useId, useState } from "react";
 
+import {
+  BackLink,
+  CheckoutError,
+  CheckoutHeader,
+  DetailsFields,
+  GatewayOffline,
+  GuidelinesConsent,
+  OrderSummary,
+  PriceLines,
+  StepTitle,
+  TestModeRibbon,
+  validateDetails,
+  type CustomerDetails,
+  type DetailsField,
+} from "@/components/checkout/CheckoutParts";
+import type { CheckoutStep } from "@/components/checkout/CheckoutSteps";
 import { useLocation } from "@/components/providers/LocationProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
-import { Modal, Spinner } from "@/components/ui/Modal";
-import {
-  formatDate,
-  formatINR,
-  formatPhone,
-  isValidEmail,
-  isValidIndianMobile,
-} from "@/lib/format";
-import { telLink } from "@/lib/location-format";
+import { Modal, Spinner, SuccessMark } from "@/components/ui/Modal";
+import { IST, formatDate, formatINR, formatPhone } from "@/lib/format";
 import type { MgdPlan } from "@/lib/mgd/types";
+import { planDays, planGroup, planLabel } from "@/lib/plans";
 import { openRazorpayCheckout } from "@/lib/razorpay";
 
 /**
- * Buy a membership: details → confirm → pay → active.
+ * Buy a membership (or a pass / recovery pack), as the Checkout board's
+ * four-step panel: 1 Your details → 2 Review → 3 Pay → 4 Confirmed.
  *
  * Mirrors `BookingModal` deliberately. Same phases, same designed 503 step,
  * same idempotent-retry posture — one shape to learn, and the payment leg
  * resumes in both places the day the gateway is connected.
+ *
+ * Review is the board's "membership variant of step 2": plan + gym, a start
+ * date (the order API takes `startDate`, today … +90 d; the board narrows it
+ * to today … +30 d) and the price with GST shown as included. The board's
+ * referral-code field is marked CONFIRM by Crunch, so it is left out.
  *
  * RENEWAL IS NORMAL. If the phone already belongs to a member, the API creates
  * a NEW subscription rather than refusing — so nothing here special-cases it.
@@ -39,6 +55,19 @@ type Phase =
   | "gateway_offline"
   | "unavailable"
   | "done";
+
+const STEP_OF: Record<Phase, CheckoutStep> = {
+  details: 1,
+  confirm: 2,
+  unavailable: 2,
+  ordering: 3,
+  paying: 3,
+  gateway_offline: 3,
+  done: 4,
+};
+
+/** Latest start date the panel offers (board: "today to +30 days"). */
+const START_WINDOW_DAYS = 30;
 
 interface Confirmed {
   planName: string;
@@ -60,18 +89,29 @@ export function MembershipPurchaseModal({
 }) {
   const headingId = useId();
   return (
-    <Modal open={plan !== null} onClose={onClose} labelledBy={headingId} maxWidth={520}>
+    <Modal
+      open={plan !== null}
+      onClose={onClose}
+      labelledBy={headingId}
+      maxWidth={520}
+      variant="panel"
+    >
       {/* Keyed so switching plans re-seeds the form rather than carrying state. */}
       {plan ? (
-        <PurchaseFlow
-          key={plan.id}
-          plan={plan}
-          headingId={headingId}
-          onClose={onClose}
-        />
+        <PurchaseFlow key={plan.id} plan={plan} headingId={headingId} onClose={onClose} />
       ) : null}
     </Modal>
   );
+}
+
+/** ISO date (YYYY-MM-DD) in IST, `offset` days from `now`. */
+function isoDateIST(now: Date, offset = 0): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: IST,
+  }).format(new Date(now.getTime() + offset * 86_400_000));
 }
 
 function PurchaseFlow({
@@ -87,43 +127,55 @@ function PurchaseFlow({
   const fieldId = useId();
 
   const [phase, setPhase] = useState<Phase>("details");
-  const [values, setValues] = useState({ name: "", phone: "", email: "" });
+  const [values, setValues] = useState<CustomerDetails>({ name: "", phone: "", email: "" });
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<Confirmed | null>(null);
   const [testMode, setTestMode] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
 
-  const set = (key: keyof typeof values) => (value: string) => {
+  // The start-date window, frozen when the panel opens.
+  const [{ today, latest }] = useState(() => {
+    const now = new Date();
+    return { today: isoDateIST(now), latest: isoDateIST(now, START_WINDOW_DAYS) };
+  });
+  const [startDate, setStartDate] = useState(today);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  const group = planGroup(plan);
+  const label = planLabel(plan);
+  const noun = group === "pass" ? "pass" : group === "recovery" ? "pack" : "membership";
+  // A sauna/steam pack is a block of sessions, not a dated term.
+  const offerStartDate = group !== "recovery";
+  const days = planDays(plan);
+
+  const set = (key: DetailsField, value: string) => {
     setValues((v) => ({ ...v, [key]: value }));
     setErrorField(null);
   };
 
-  function validate(): boolean {
-    if (values.name.trim().length < 2) {
-      setErrorField("name");
-      setError("Enter your full name.");
-      return false;
-    }
-    if (!isValidIndianMobile(values.phone)) {
-      setErrorField("phone");
-      setError("Enter a valid 10-digit mobile number.");
-      return false;
-    }
-    if (!isValidEmail(values.email)) {
-      setErrorField("email");
-      setError("Enter a valid email address.");
-      return false;
-    }
-    return true;
-  }
-
   function toConfirm(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-    if (validate()) setPhase("confirm");
+    const invalid = validateDetails(values);
+    if (invalid) {
+      setErrorField(invalid.field);
+      setError(invalid.message);
+      return;
+    }
+    setPhase("confirm");
   }
 
   async function pay() {
+    if (offerStartDate && (!startDate || startDate < today || startDate > latest)) {
+      setStartError(`Pick a start date between today and ${formatDate(`${latest}T00:00:00+05:30`)}.`);
+      return;
+    }
+    if (!accepted) {
+      setConsentError("Tick the box to accept the gym guidelines and refund policy.");
+      return;
+    }
     setError(null);
     setPhase("ordering");
 
@@ -134,6 +186,8 @@ function PurchaseFlow({
         body: JSON.stringify({
           planId: plan.id,
           ...values,
+          // Omitted means "today" to the API, so only a later day is sent.
+          startDate: offerStartDate && startDate !== today ? startDate : undefined,
           locationId: location.mgd_location_id ?? undefined,
         }),
       });
@@ -157,6 +211,13 @@ function PurchaseFlow({
         ) {
           setError(order.message);
           setPhase("unavailable");
+          return;
+        }
+        // The server re-validates the details; send the visitor to the field.
+        if (order?.field === "name" || order?.field === "phone" || order?.field === "email") {
+          setErrorField(order.field);
+          setError(order.message ?? "Check your details.");
+          setPhase("details");
           return;
         }
         setError(order?.message ?? "We couldn't start the payment.");
@@ -220,41 +281,63 @@ function PurchaseFlow({
     }
   }
 
+  const header = (
+    <CheckoutHeader
+      headingId={headingId}
+      eyebrow={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} · ${location.short_name}`}
+      title={label}
+      sub={
+        plan.price > 0
+          ? [`${formatINR(plan.price)} incl. GST`, plan.intervalLabel].filter(Boolean).join(" · ")
+          : plan.intervalLabel || undefined
+      }
+      step={STEP_OF[phase]}
+    />
+  );
+
   // -------------------------------------------------------------------- done
   if (phase === "done" && confirmed) {
     return (
       <div>
+        {header}
         {testMode ? <TestModeRibbon /> : null}
-        <div className="mb-1 font-display text-[26px] font-semibold uppercase" id={headingId}>
-          {confirmed.alreadyConfirmed ? "Already confirmed" : "You're a member"}
+        <div className="text-center">
+          <SuccessMark />
+          <p className="m-0 font-display text-[30px] font-bold uppercase leading-none">
+            {confirmed.alreadyConfirmed ? "Already confirmed" : "You’re in."}
+          </p>
+          <p className="m-0 mt-3 text-[15px] leading-[1.6] text-muted">
+            {label} at {confirmed.locationName ?? location.short_name}.
+          </p>
         </div>
-        <p className="m-0 mb-5 text-[14px] leading-[1.6] text-muted">
-          {confirmed.planName} at{" "}
-          {confirmed.locationName ?? location.short_name}.
-        </p>
 
         {/* Leading with the term: for a renewal this is the whole point. */}
-        <div className="rounded-field border border-accent bg-accent-soft p-4">
-          <div className="text-[11px] font-bold uppercase tracking-[.08em] text-muted">
-            Your membership runs
-          </div>
-          <div className="mt-1 font-display text-[20px] font-semibold">
-            {formatDate(confirmed.startDate)} — {formatDate(confirmed.endDate)}
-          </div>
+        <div className="mt-5 rounded-[14px] border border-cream-line bg-cream p-4">
+          <p className="m-0 text-[11px] font-bold uppercase tracking-[.1em] text-muted">
+            Your {noun} runs
+          </p>
+          <p className="m-0 mt-1 font-display text-[22px] font-bold">
+            {formatDate(confirmed.startDate)} – {formatDate(confirmed.endDate)}
+          </p>
         </div>
 
-        <dl className="m-0 mt-4 rounded-field border border-line">
-          <Row label="Paid" value={formatINR(confirmed.amountCharged)} />
+        <dl className="m-0 mt-4 grid gap-0 text-[14px]">
+          <div className="flex justify-between gap-4 border-b border-line py-3">
+            <dt className="text-muted">Paid</dt>
+            <dd className="m-0 font-bold">{formatINR(confirmed.amountCharged)}</dd>
+          </div>
           {confirmed.invoiceNumber ? (
-            <Row label="Invoice" value={confirmed.invoiceNumber} />
+            <div className="flex justify-between gap-4 border-b border-line py-3">
+              <dt className="text-muted">Invoice</dt>
+              <dd className="m-0 font-mono font-bold">{confirmed.invoiceNumber}</dd>
+            </div>
           ) : null}
         </dl>
 
-        <p className="mt-4 text-[13px] leading-[1.6] text-muted">
+        <p className="m-0 mt-4 text-[14px] leading-[1.6] text-muted">
           Your GST invoice
-          {confirmed.memberAppProvisioned ? " and Member App access" : ""} are on
-          their way to <b className="text-text">{formatPhone(values.phone)}</b> on
-          WhatsApp.
+          {confirmed.memberAppProvisioned ? " and Member App access" : ""} are on their way to{" "}
+          <b className="text-ink">{formatPhone(values.phone)}</b> on WhatsApp.
         </p>
 
         <Button className="mt-5" block onClick={onClose}>
@@ -268,34 +351,18 @@ function PurchaseFlow({
   if (phase === "gateway_offline") {
     return (
       <div>
-        <div className="mb-3 font-display text-[24px] font-semibold uppercase" id={headingId}>
-          Paying online is launching soon
-        </div>
-        <p className="m-0 text-[14px] leading-[1.6] text-muted">
-          We can&rsquo;t take card payments on the site just yet. Call{" "}
-          {location.short_name} and the desk will set up your{" "}
-          <b className="text-text">{plan.name}</b> membership — UPI or card, with
-          the GST invoice emailed the same minute.
-        </p>
-
-        <div className="mt-5 rounded-field border border-accent bg-accent-soft p-4">
-          <div className="text-[11px] font-bold uppercase tracking-[.08em] text-muted">
-            Call {location.short_name}
-          </div>
-          <a
-            href={telLink(location)}
-            className="mt-1 block font-display text-[24px] font-semibold text-text"
-          >
-            {formatPhone(location.phone)}
-          </a>
-        </div>
-
-        <p className="mt-4 text-[12px] leading-[1.6] text-muted">
-          Nothing has been charged and no membership has been created.
-        </p>
-        <Button className="mt-5" block onClick={onClose}>
-          Close
-        </Button>
+        {header}
+        <GatewayOffline
+          location={location}
+          outcome={`No ${noun} has been created.`}
+          action={
+            <>
+              set up your <b>{label}</b> {noun}, paid by UPI or card at the desk
+            </>
+          }
+          waMessage={`Hi, I'd like to buy the ${label} ${noun}.`}
+          onClose={onClose}
+        />
       </div>
     );
   }
@@ -304,10 +371,9 @@ function PurchaseFlow({
   if (phase === "unavailable") {
     return (
       <div>
-        <div className="mb-3 font-display text-[24px] font-semibold uppercase" id={headingId}>
-          That plan isn&rsquo;t available
-        </div>
-        <p className="m-0 text-[14px] leading-[1.6] text-muted">{error}</p>
+        {header}
+        <StepTitle>That plan isn&rsquo;t available</StepTitle>
+        <p className="m-0 text-[15px] leading-[1.6] text-muted">{error}</p>
         <Button className="mt-6" block onClick={onClose}>
           Back to memberships
         </Button>
@@ -315,56 +381,99 @@ function PurchaseFlow({
     );
   }
 
-  if (phase === "ordering") return <Spinner label="Setting up your payment…" />;
-  if (phase === "paying") return <Spinner label="Opening payment…" />;
+  if (phase === "ordering") {
+    return (
+      <div>
+        {header}
+        <Spinner label="Setting up your payment…" />
+      </div>
+    );
+  }
+  if (phase === "paying") {
+    return (
+      <div>
+        {header}
+        {testMode ? <TestModeRibbon /> : null}
+        <Spinner label="Opening payment…" />
+        <p className="m-0 text-center text-[13px] leading-[1.6] text-muted">
+          Finish paying in the Razorpay window (UPI, cards or netbanking). Keep this panel open
+          until it confirms.
+        </p>
+      </div>
+    );
+  }
 
-  // ----------------------------------------------------------------- confirm
+  // ------------------------------------------------------------------ review
   if (phase === "confirm") {
     return (
       <div>
-        <div className="mb-1 font-display text-[24px] font-semibold uppercase" id={headingId}>
-          Confirm your membership
-        </div>
-        <p className="m-0 mb-5 text-[13px] text-muted">
-          Check the details, then pay to activate.
-        </p>
+        {header}
+        <StepTitle>Review</StepTitle>
+        <OrderSummary
+          title={`${label} · ${location.short_name}`}
+          detail={[days > 0 ? `${days} days` : null, `for ${values.name} · ${formatPhone(values.phone)}`]
+            .filter(Boolean)
+            .join(" · ")}
+        />
 
-        <dl className="m-0 rounded-field border border-line">
-          <Row label="Plan" value={plan.name} />
-          {plan.intervalLabel ? (
-            <Row label="Billing" value={plan.intervalLabel} />
-          ) : null}
-          <Row label="Gym" value={location.name} />
-          <Row label="Name" value={values.name} />
-          <Row label="Mobile" value={formatPhone(values.phone)} />
-          <Row label="Email" value={values.email} />
-          <Row label="Total" value={formatINR(plan.price)} emphasis />
-        </dl>
-
-        <p className="mt-3 text-[12px] leading-[1.6] text-muted">
-          Already a member? Buying again adds a new term — the dates you get on
-          the next screen are the ones that count.
-        </p>
-
-        {error ? (
-          <p className="mt-4 text-[13px] leading-[1.6] text-accent" role="alert">
-            {error}
-          </p>
+        {offerStartDate ? (
+          <div className="mt-4">
+            <Input
+              id={`${fieldId}-start`}
+              label="Starts"
+              type="date"
+              min={today}
+              max={latest}
+              value={startDate}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+                setStartError(null);
+              }}
+              hint={`Today or any day in the next ${START_WINDOW_DAYS} days.`}
+              error={startError}
+              required
+            />
+          </div>
         ) : null}
 
+        {/* Price 0 = "not set" in the MyGymDesk contract, never "free": no
+            ₹0.00 total. The order call then answers plan_not_priced. */}
+        {plan.price > 0 ? (
+          <PriceLines label={label} total={plan.price} />
+        ) : (
+          <p className="m-0 mt-4 text-[14px] text-muted">
+            This plan has no online price yet. The desk will confirm it.
+          </p>
+        )}
+
+        <p className="m-0 mt-1 text-[12px] leading-[1.6] text-muted">
+          Already a member? Buying again adds a new term — the dates you get on the next screen
+          are the ones that count.
+        </p>
+
+        <GuidelinesConsent
+          id={`${fieldId}-consent`}
+          checked={accepted}
+          onChange={(next) => {
+            setAccepted(next);
+            if (next) setConsentError(null);
+          }}
+          error={consentError}
+        />
+
+        {error ? <CheckoutError>{error}</CheckoutError> : null}
+
         <Button className="mt-5" block onClick={pay}>
-          Pay {formatINR(plan.price)}
+          Confirm purchase
         </Button>
-        <button
-          type="button"
+        <BackLink
           onClick={() => {
             setError(null);
             setPhase("details");
           }}
-          className="mt-3 w-full cursor-pointer border-0 bg-transparent text-[12px] text-muted underline"
         >
           Change details
-        </button>
+        </BackLink>
       </div>
     );
   }
@@ -372,96 +481,23 @@ function PurchaseFlow({
   // ----------------------------------------------------------------- details
   return (
     <form onSubmit={toConfirm} noValidate>
-      <div className="mb-2 text-[11px] font-bold uppercase tracking-[.16em] text-accent">
-        Membership
-      </div>
-      <div className="mb-1 font-display text-[24px] font-semibold uppercase" id={headingId}>
-        {plan.name}
-      </div>
-      <p className="m-0 mb-5 text-[13px] text-muted">
-        {formatINR(plan.price)}
-        {plan.intervalLabel ? ` · ${plan.intervalLabel}` : ""} at{" "}
-        {location.short_name}
-      </p>
+      {header}
+      <StepTitle>Your details</StepTitle>
+      <DetailsFields
+        idPrefix={fieldId}
+        values={values}
+        onChange={set}
+        errorField={errorField}
+        error={error}
+        phoneHint="Your Member App access is sent here."
+        emailHint="For the GST invoice."
+      />
 
-      <div className="grid gap-3.5">
-        <Input
-          id={`${fieldId}-name`}
-          label="Full name"
-          value={values.name}
-          onChange={(e) => set("name")(e.target.value)}
-          autoComplete="name"
-          error={errorField === "name" ? (error ?? undefined) : undefined}
-          required
-        />
-        <Input
-          id={`${fieldId}-phone`}
-          label="Mobile"
-          type="tel"
-          inputMode="numeric"
-          value={values.phone}
-          onChange={(e) => set("phone")(e.target.value)}
-          autoComplete="tel"
-          hint="Your Member App access is sent here."
-          error={errorField === "phone" ? (error ?? undefined) : undefined}
-          required
-        />
-        <Input
-          id={`${fieldId}-email`}
-          label="Email"
-          type="email"
-          value={values.email}
-          onChange={(e) => set("email")(e.target.value)}
-          autoComplete="email"
-          hint="For the GST invoice."
-          error={errorField === "email" ? (error ?? undefined) : undefined}
-          required
-        />
-      </div>
-
-      {error && !errorField ? (
-        <p className="mt-4 text-[13px] leading-[1.6] text-accent" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error && !errorField ? <CheckoutError>{error}</CheckoutError> : null}
 
       <Button type="submit" className="mt-5" block>
         Continue
       </Button>
     </form>
-  );
-}
-
-function Row({
-  label,
-  value,
-  emphasis = false,
-}: {
-  label: string;
-  value: string;
-  emphasis?: boolean;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-line px-4 py-3 last:border-b-0">
-      <dt className="m-0 text-[11px] font-bold uppercase tracking-[.08em] text-muted">
-        {label}
-      </dt>
-      <dd
-        className={`m-0 text-right ${
-          emphasis ? "font-display text-[20px] font-semibold" : "text-[14px]"
-        }`}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-/** Shown only when the API reports `test_mode` on the order. Never inferred. */
-function TestModeRibbon() {
-  return (
-    <div className="mb-4 rounded-pill border border-accent bg-accent-soft px-4 py-2 text-[11px] font-bold uppercase tracking-[.08em] text-text">
-      Test mode — no real money moved
-    </div>
   );
 }

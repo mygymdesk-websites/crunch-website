@@ -1,327 +1,493 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 import { BookingModal } from "@/components/classes/BookingModal";
 import { useTrialModal } from "@/components/providers/TrialModalProvider";
 import { Button } from "@/components/ui/Button";
-import { CoverImage } from "@/components/ui/CoverImage";
+import { ChevronDownIcon } from "@/components/ui/Icons";
 import { Chip, SkeletonBlock } from "@/components/ui/Primitives";
+import { cn } from "@/lib/cn";
+import { formatDuration, formatINR, formatTime } from "@/lib/format";
+import type { MgdClassSession } from "@/lib/mgd/types";
+import { categoryStyle, spots } from "@/lib/schedule";
+
+import { setUrlParam, setUrlParams } from "./url-filters";
 import {
-  DAY_LABELS_FULL,
-  DAY_LABELS_SHORT,
-  addDays,
-  formatDayMonth,
-  formatDuration,
-  formatTime,
-  todayIST,
-} from "@/lib/format";
-import type { DayOfWeek, MgdClassSession } from "@/lib/mgd/types";
+  matchesDayPart,
+  parseDayPart,
+  sportKey,
+  type CategoryOption,
+  type DayPart,
+  type WeekDay,
+  type WeekItem,
+} from "./schedule-view";
 
 /**
- * The weekly timetable.
+ * The week view (Timetable board, 04).
  *
- * MyGymDesk returns a WEEKLY TEMPLATE, not a dated calendar: sessions in the
- * next 90 days collapse to one row per (weekday + time + class type). This
- * component projects that template onto the current Mon–Sun week so a visitor
- * sees real dates, which is what the design draws.
+ * `days` is built on the SERVER — seven days from today in IST, each weekly
+ * slot on its next real occurrence — so the dates can never disagree between
+ * server and client render. This component only filters and lays them out:
  *
- * Booking rows hand the whole session to `BookingModal`, which re-resolves the
- * bookable id server-side before quoting. Nothing here books the id it is
- * holding: this list is cached for 15 minutes and each `id` is the next real
- * occurrence, which rolls forward as occurrences pass.
+ *   ≥1280 px  seven day columns, as drawn;
+ *   below     day chips that scroll sideways + one day as a list (the
+ *             board's "mobile shows one day at a time").
+ *
+ * Filters live in the URL (`?type=hiit&coach=Nitin&time=evenings`); the
+ * Classes page's "See times" links land here pre-filtered.
+ *
+ * Booking hands the whole weekly slot to `BookingModal`, which re-resolves
+ * the bookable id server-side before quoting — this list is cached for
+ * 15 minutes and a slot's id rolls forward as occurrences pass.
  */
-
-interface DayColumn {
-  dayOfWeek: DayOfWeek;
-  short: string;
-  full: string;
-  date: string;
-  sessions: MgdClassSession[];
-}
-
 export function Timetable({
-  sessions,
-  locationShortName,
-  degraded = false,
+  days,
+  categories,
+  coaches,
 }: {
-  sessions: MgdClassSession[];
-  locationShortName: string;
-  /** True when the API call failed, as opposed to returning nothing. */
-  degraded?: boolean;
+  days: WeekDay[];
+  categories: CategoryOption[];
+  coaches: string[];
 }) {
-  const { openTrial } = useTrialModal();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [typeFilter, setTypeFilter] = useState("All");
+  const params = useSearchParams();
+  const typeParam = params.get("type");
+  const coachParam = params.get("coach");
+  const type = categories.some((c) => c.key === typeParam) ? typeParam : null;
+  const coach = coachParam && coaches.includes(coachParam) ? coachParam : null;
+  const part = parseDayPart(params.get("time"));
+  const filtering = Boolean(type || coach || part);
+
   const [booking, setBooking] = useState<MgdClassSession | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
 
-  // Monday-first week starting from this Monday, in IST.
-  const week = useMemo<DayColumn[]>(() => {
-    const today = todayIST();
-    // getDay() is Sunday-first; shift so Monday is the start of the week.
-    const offsetToMonday = (today.getDay() + 6) % 7;
-    const monday = addDays(today, -offsetToMonday);
+  const matches = (s: MgdClassSession) =>
+    (!type || sportKey(s.sport) === type) &&
+    (!coach || s.instructorName?.trim() === coach) &&
+    matchesDayPart(s.startTime, part);
 
-    return Array.from({ length: 7 }, (_, i) => {
-      const date = addDays(monday, i);
-      const dayOfWeek = date.getDay() as DayOfWeek;
-      return {
-        dayOfWeek,
-        short: DAY_LABELS_SHORT[dayOfWeek],
-        full: DAY_LABELS_FULL[dayOfWeek],
-        date: formatDayMonth(date),
-        sessions: sessions
-          .filter((s) => s.dayOfWeek === dayOfWeek)
-          .sort((a, b) => a.startTime.localeCompare(b.startTime)),
-      };
-    });
-  }, [sessions]);
+  const shownByDay = days.map((d) => d.items.filter((i) => matches(i.session)));
+  const total = days.reduce((n, d) => n + d.items.length, 0);
+  const shown = shownByDay.reduce((n, items) => n + items.length, 0);
 
-  const day = week[activeIndex] ?? week[0];
+  // Mobile: the visitor's pick, else the first day with something on.
+  const firstWithClasses = shownByDay.findIndex((items) => items.length > 0);
+  const selected = picked ?? (firstWithClasses >= 0 ? firstWithClasses : 0);
 
-  const types = useMemo(() => {
-    const found = new Set(day.sessions.map((s) => s.sport ?? "Class"));
-    return ["All", ...Array.from(found)];
-  }, [day]);
-
-  const visible = day.sessions.filter(
-    (s) => typeFilter === "All" || (s.sport ?? "Class") === typeFilter,
-  );
-
-  // Two different empty states. "Nothing scheduled" is a real state on a
-  // branch created in MyGymDesk but not yet timetabled; "we couldn't reach it"
-  // is our problem and should not be dressed up as the gym's.
-  if (sessions.length === 0) {
-    return (
-      <div className="rounded-card border border-dashed border-line px-6 py-[60px] text-center">
-        <div className="mb-2.5 font-display text-[22px] font-semibold uppercase">
-          {degraded
-            ? "The timetable is briefly unavailable"
-            : "No classes scheduled at this location yet"}
-        </div>
-        <p className="mx-auto m-0 mb-5 max-w-[46ch] text-[14px] text-muted">
-          {degraded
-            ? "We couldn't reach the gym's scheduling system. Please try again shortly, or call the desk — the classes are still running."
-            : `The ${locationShortName} timetable goes live once the studio schedule is published. Ask the front desk, or book a free trial and we'll call you when it opens.`}
-        </p>
-        <Button size="sm" onClick={() => openTrial()}>
-          Book Free Trial
-        </Button>
-      </div>
-    );
-  }
+  const clearAll = () => setUrlParams({ type: null, coach: null, time: null });
+  const setPart = (next: DayPart) => setUrlParam("time", part === next ? null : next);
 
   return (
-    <div>
-      <div className="mb-[18px] grid grid-cols-[repeat(auto-fit,minmax(74px,1fr))] gap-2">
-        {week.map((column, index) => {
-          const active = index === activeIndex;
-          return (
-            <button
-              key={column.dayOfWeek}
-              type="button"
-              onClick={() => {
-                setActiveIndex(index);
-                setTypeFilter("All");
-              }}
-              aria-pressed={active}
-              className={`cursor-pointer rounded-[10px] border-0 px-2 py-3.5 text-center transition-transform duration-200 hover:-translate-y-0.5 ${
-                active
-                  ? "bg-accent text-accent-ink"
-                  : "bg-surface2 text-text"
-              }`}
-            >
-              <span className="block font-display text-[16px] font-semibold uppercase tracking-[.04em]">
-                {column.short}
-              </span>
-              <span className="mt-[3px] block text-[11px] opacity-80">
-                {column.date}
-              </span>
-              <span className="mt-1.5 block text-[10px] font-bold uppercase tracking-[.08em] opacity-70">
-                {column.sessions.length} cls
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {types.length > 2 ? (
-        <div className="mb-[18px] flex flex-wrap gap-2">
-          {types.map((type) => (
+    <>
+      {/* ------------------------------------------------------------ filters */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div role="group" aria-label="Class type" className="flex flex-wrap gap-2">
+          <Chip active={!type} onClick={() => setUrlParam("type", null)}>
+            All
+          </Chip>
+          {categories.map((c) => (
             <Chip
-              key={type}
-              active={type === typeFilter}
-              onClick={() => setTypeFilter(type)}
-              className="!px-[15px] !py-2"
+              key={c.key}
+              active={type === c.key}
+              tint={{ bg: c.bg, fg: c.fg }}
+              onClick={() => setUrlParam("type", type === c.key ? null : c.key)}
             >
-              {type}
+              {c.label}
             </Chip>
           ))}
         </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-baseline justify-between gap-3 rounded-t-[12px] bg-accent px-[18px] py-3.5 text-accent-ink">
-        <span className="font-display text-[19px] font-semibold uppercase tracking-[.04em]">
-          {day.full} {day.date}
-        </span>
-        <span className="text-[12px] font-semibold uppercase tracking-[.06em] opacity-90">
-          {visible.length} {visible.length === 1 ? "class" : "classes"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2 xl:ml-auto">
+          <div role="group" aria-label="Time of day" className="flex flex-wrap gap-2">
+            <Chip active={part === "mornings"} onClick={() => setPart("mornings")}>
+              Mornings
+            </Chip>
+            <Chip active={part === "evenings"} onClick={() => setPart("evenings")}>
+              Evenings
+            </Chip>
+          </div>
+          {coaches.length > 1 ? (
+            <label className="relative inline-flex">
+              <span className="sr-only">Coach</span>
+              <select
+                value={coach ?? ""}
+                onChange={(e) => setUrlParam("coach", e.target.value || null)}
+                className={cn(
+                  "min-h-10 cursor-pointer appearance-none rounded-pill border pl-3.5 pr-9 text-[12px] font-semibold uppercase tracking-[.08em] transition-colors",
+                  coach
+                    ? "border-ink bg-ink text-white"
+                    : "border-line-strong bg-white text-ink hover:border-ink",
+                )}
+              >
+                <option value="">Any coach</option>
+                {coaches.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDownIcon
+                size={12}
+                className={cn(
+                  "pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2",
+                  coach ? "text-white" : "text-ink",
+                )}
+              />
+            </label>
+          ) : null}
+        </div>
       </div>
 
-      {visible.length === 0 ? (
-        <div className="rounded-b-[12px] border border-t-0 border-line px-5 py-11 text-center">
-          <div className="mb-1.5 font-display text-[18px] font-semibold uppercase">
-            Nothing on this day
-          </div>
-          <p className="m-0 text-[13px] text-muted">
-            Try another day or clear the class-type filter.
+      <p className="m-0 mb-4 mt-7 flex flex-wrap items-center gap-x-3 text-[12px] font-bold uppercase tracking-[.14em] text-accent-text">
+        <span aria-live="polite">
+          {filtering ? `${shown} of ${total}` : total} class{(filtering ? shown : total) === 1 ? "" : "es"} in the
+          next 7 days
+        </span>
+        {filtering ? (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-[12px] font-bold uppercase tracking-[.1em] text-ink underline underline-offset-4"
+          >
+            Clear filters
+          </button>
+        ) : null}
+      </p>
+
+      {filtering && shown === 0 ? (
+        <div className="rounded-card border-2 border-dashed border-cream-line px-6 py-12 text-center">
+          <p className="m-0 font-display text-[24px] font-bold uppercase">No classes match those filters</p>
+          <p className="mx-auto mb-5 mt-2 max-w-[44ch] text-[15px] text-muted">
+            Nothing on in the next seven days fits that mix. Try fewer filters.
           </p>
+          <Button variant="outline" onClick={clearAll}>
+            Show the whole week
+          </Button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-b-[12px] border border-t-0 border-line">
-          {visible.map((session) => (
-            <TimetableRow
-              key={session.id}
-              session={session}
-              onBook={() => setBooking(session)}
+        <>
+          {/* -------------------------------------------- desktop: 7 columns */}
+          <div className="hidden grid-cols-7 gap-3 xl:grid">
+            {days.map((day, i) => (
+              <section key={day.date} aria-labelledby={`tt-day-${day.date}`} className="flex min-w-0 flex-col gap-2.5">
+                <div
+                  className={cn(
+                    "rounded-[14px] p-2.5 text-center",
+                    day.isToday ? "bg-ink text-white" : "bg-cream",
+                  )}
+                >
+                  <h2 id={`tt-day-${day.date}`} className="m-0 font-display text-[18px] font-bold uppercase leading-tight">
+                    <span aria-hidden="true">{day.dayShort}</span>
+                    <span className="sr-only">
+                      {day.isToday ? "Today, " : ""}
+                      {day.dayFull} {day.dateLabel}
+                    </span>
+                  </h2>
+                  <p className="m-0 text-[12px]" aria-hidden="true">
+                    {day.dateLabel}
+                    {shownByDay[i].length
+                      ? ` · ${shownByDay[i].length} class${shownByDay[i].length === 1 ? "" : "es"}`
+                      : ""}
+                  </p>
+                </div>
+                {shownByDay[i].length ? (
+                  shownByDay[i].map((item) => (
+                    <SlotCard key={item.key} item={item} day={day} onBook={setBooking} />
+                  ))
+                ) : (
+                  <EmptyDay day={day} filtered={day.items.length > 0} />
+                )}
+              </section>
+            ))}
+          </div>
+
+          {/* ------------------------------------- below 1280: chips + list */}
+          <div className="xl:hidden">
+            <div
+              className="no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8"
+              aria-label="Pick a day"
+              role="group"
+            >
+              {days.map((day, i) => {
+                const n = shownByDay[i].length;
+                const active = i === selected;
+                return (
+                  <button
+                    key={day.date}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPicked(i)}
+                    className={cn(
+                      "flex min-h-[68px] min-w-[78px] shrink-0 cursor-pointer snap-start flex-col items-center justify-center rounded-[14px] border px-3 py-2 text-center transition-colors",
+                      active ? "border-ink bg-ink text-white" : "border-cream-line bg-cream text-ink hover:border-ink",
+                    )}
+                  >
+                    <span className="font-display text-[17px] font-bold uppercase leading-tight">
+                      {day.isToday ? "Today" : day.dayShort}
+                    </span>
+                    <span className="text-[12px]">{day.dateLabel}</span>
+                    <span className={cn("text-[11px] font-semibold", active ? "text-ink-text" : "text-muted")}>
+                      {n
+                        ? `${n} class${n === 1 ? "" : "es"}`
+                        : day.items.length
+                          ? "No match"
+                          : day.doneToday
+                            ? "Done"
+                            : "Rest day"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <DayList
+              day={days[selected]}
+              items={shownByDay[selected] ?? []}
+              onBook={setBooking}
             />
-          ))}
-        </div>
+          </div>
+        </>
       )}
 
-      <BookingModal
-        session={booking}
-        open={booking !== null}
-        onClose={() => setBooking(null)}
-      />
-    </div>
+      <BookingModal session={booking} open={booking !== null} onClose={() => setBooking(null)} />
+    </>
   );
 }
 
-function TimetableRow({
+// ---------------------------------------------------------------------------
+
+function SpotsLabel({ session, small = false }: { session: MgdClassSession; small?: boolean }) {
+  const sp = spots(session);
+  const tone =
+    sp.state === "full"
+      ? "border-[#FFB8A6] text-danger"
+      : sp.state === "low"
+        ? "border-[#F2C27A] text-warn"
+        : "border-ok-line text-ok";
+  return (
+    <span
+      className={cn(
+        "inline-flex w-fit items-center whitespace-nowrap rounded-pill border bg-white font-bold",
+        small ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-[12px]",
+        tone,
+      )}
+    >
+      {sp.state === "full"
+        ? "Full"
+        : sp.state === "low"
+          ? `${sp.left} spot${sp.left === 1 ? "" : "s"} left`
+          : `${sp.left} of ${sp.total} spots free`}
+    </span>
+  );
+}
+
+/**
+ * "Save my spot", or the honest alternative: a full class says "Full" (the
+ * Website API has no waitlist call), and an unpriced class — which the quote
+ * would refuse — routes to the enquiry pop-up instead of a dead-end form.
+ */
+function BookAction({
   session,
+  when,
   onBook,
+  compact = false,
 }: {
   session: MgdClassSession;
-  onBook: () => void;
+  when: string;
+  onBook: (s: MgdClassSession) => void;
+  compact?: boolean;
 }) {
   const { openTrial } = useTrialModal();
-  // `spotsBooked` can under-report on very busy gyms, so treat "at or over
-  // capacity" as full rather than testing for exact equality.
-  const full = session.spotsBooked >= session.spotsTotal;
-  const left = Math.max(0, session.spotsTotal - session.spotsBooked);
-
-  // A zero-priced session cannot be booked online: the API refuses it with
-  // `session_not_priced`. Say so on the row rather than letting someone fill in
-  // a form that is guaranteed to dead-end.
+  const full = spots(session).state === "full";
   const unpriced = session.priceNonMember <= 0;
-  const pct = Math.min(
-    100,
-    Math.round((session.spotsBooked / Math.max(1, session.spotsTotal)) * 100),
+  const size = compact ? "sm" : "md";
+
+  const button = full ? (
+    <Button variant="outline" size={size} block={compact} disabled aria-label={`${session.name}, ${when}: full`}>
+      Full
+    </Button>
+  ) : unpriced ? (
+    <Button
+      variant="outline"
+      size={size}
+      block={compact}
+      onClick={() => openTrial(session.name)}
+      aria-label={`Ask about ${session.name}, ${when}`}
+    >
+      Enquire
+    </Button>
+  ) : (
+    <Button
+      variant="ink"
+      size={size}
+      block={compact}
+      onClick={() => onBook(session)}
+      aria-label={`Save my spot in ${session.name}, ${when}`}
+    >
+      Save my spot
+    </Button>
   );
 
-  const spotsLabel = full
-    ? `${session.spotsTotal}/${session.spotsTotal} booked`
-    : left <= 3
-      ? `${left} spot${left === 1 ? "" : "s"} left`
-      : `${session.spotsBooked}/${session.spotsTotal} booked`;
+  // Compact buttons are 36 px; the stretch wrapper keeps the target at 44.
+  return compact ? <div className="flex min-h-11">{button}</div> : button;
+}
 
+function SlotCard({
+  item,
+  day,
+  onBook,
+}: {
+  item: WeekItem;
+  day: WeekDay;
+  onBook: (s: MgdClassSession) => void;
+}) {
+  const s = item.session;
+  const style = categoryStyle(s.sport);
+  const when = `${day.dayShort} ${day.dateLabel} ${formatTime(s.startTime)}`;
+  const meta = [s.instructorName, formatDuration(s.durationMin)].filter(Boolean).join(" · ");
   return (
-    <div
-      className="flex flex-wrap items-center gap-4 border-b border-line bg-bg px-[18px] py-4 last:border-b-0"
-      style={{ opacity: full ? 0.45 : 1 }}
-    >
-      <span className="min-w-[70px] shrink-0 border-r border-line pr-4">
-        <span className="block font-display text-[22px] font-semibold leading-none">
-          {formatTime(session.startTime)}
-        </span>
-        <span className="mt-[3px] block text-[11px] text-muted">
-          {formatDuration(session.durationMin)}
-        </span>
-      </span>
+    <article className="flex flex-col gap-2 rounded-[16px] p-3" style={{ background: style.bg }}>
+      <div>
+        <p className="m-0 font-mono text-[12px] font-semibold" style={{ color: style.fg }}>
+          {item.timeRange}
+        </p>
+        <h3 className="m-0 mt-1 text-[15px] font-bold leading-snug">{s.name}</h3>
+        {meta ? <p className="m-0 mt-0.5 text-[12px] text-muted">{meta}</p> : null}
+      </div>
+      <SpotsLabel session={s} small />
+      <BookAction session={s} when={when} onBook={onBook} compact />
+    </article>
+  );
+}
 
-      <span className="min-w-0 flex-[1_1_190px]">
-        <span className="mb-1.5 flex flex-wrap items-center gap-[9px]">
-          <span className="text-[16px] font-bold">{session.name}</span>
-          {session.sport ? (
-            <span className="rounded bg-surface2 px-2 py-[3px] text-[9px] font-bold uppercase tracking-[.08em] text-muted">
-              {session.sport}
-            </span>
+function EmptyDay({ day, filtered }: { day: WeekDay; filtered: boolean }) {
+  return (
+    <div className="rounded-[16px] border-2 border-dashed border-cream-line p-4 text-center text-[13px] text-muted">
+      {filtered ? (
+        "No matching classes."
+      ) : day.doneToday ? (
+        <>
+          That&rsquo;s it for today.
+          <br />
+          Today&rsquo;s classes have started.
+        </>
+      ) : (
+        <>
+          Rest day.
+          {day.restNote ? (
+            <>
+              <br />
+              {day.restNote}
+            </>
           ) : null}
-        </span>
-        {session.instructorName ? (
-          <span className="flex items-center gap-[7px]">
-            <span className="h-[22px] w-[22px] shrink-0 overflow-hidden rounded-full">
-              <CoverImage
-                src={session.instructorAvatarUrl}
-                alt={session.instructorName}
-                placeholderLabel=""
-                objectPosition="74% 30%"
-              />
-            </span>
-            <span className="text-[12px] text-muted">
-              {session.instructorName}
-            </span>
-          </span>
-        ) : null}
-      </span>
-
-      <span className="min-w-[104px] shrink-0 text-right">
-        <span
-          className={`mb-[5px] block text-[12px] font-semibold ${
-            !full && left <= 3 ? "text-accent" : "text-muted"
-          }`}
-        >
-          {spotsLabel}
-        </span>
-        <span className="block h-[5px] overflow-hidden rounded-pill bg-surface2">
-          <span
-            className={`block h-full ${full ? "bg-muted" : "bg-accent"}`}
-            style={{ width: `${pct}%` }}
-          />
-        </span>
-      </span>
-
-      <button
-        type="button"
-        disabled={full}
-        // An unpriced class cannot take money, so it routes to the enquiry
-        // form rather than a booking form that would dead-end at the quote.
-        onClick={unpriced ? () => openTrial(session.name) : onBook}
-        aria-label={
-          full
-            ? `${session.name} at ${formatTime(session.startTime)} is full`
-            : unpriced
-              ? `Enquire about ${session.name} at ${formatTime(session.startTime)}`
-              : `Book ${session.name} at ${formatTime(session.startTime)}`
-        }
-        className={`shrink-0 rounded-pill border px-5 py-2.5 text-[11px] font-bold uppercase tracking-[.08em] transition-[filter] ${
-          full
-            ? "cursor-default border-line bg-transparent text-muted"
-            : unpriced
-              ? "cursor-pointer border-line bg-transparent text-text hover:brightness-[1.08]"
-              : "cursor-pointer border-accent bg-accent text-accent-ink hover:brightness-[1.08]"
-        }`}
-      >
-        {full ? "Full" : unpriced ? "Enquire" : "Book"}
-      </button>
+        </>
+      )}
     </div>
   );
 }
 
-/** Loading state — seven shimmering day columns, per the design. */
+function DayList({
+  day,
+  items,
+  onBook,
+}: {
+  day: WeekDay;
+  items: WeekItem[];
+  onBook: (s: MgdClassSession) => void;
+}) {
+  return (
+    <section aria-labelledby="tt-day-list" className="mt-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-ink pb-3">
+        <h2 id="tt-day-list" className="m-0 font-display text-[24px] font-bold uppercase leading-tight">
+          {day.isToday ? "Today" : day.dayFull} {day.dateLabel}
+        </h2>
+        {items.length ? (
+          <span className="text-[13px] text-muted">
+            {items.length} class{items.length === 1 ? "" : "es"}
+          </span>
+        ) : null}
+      </div>
+
+      {items.length ? (
+        items.map((item) => {
+          const s = item.session;
+          const style = categoryStyle(s.sport);
+          const when = `${day.dayShort} ${day.dateLabel} ${formatTime(s.startTime)}`;
+          const meta = [
+            s.instructorName ? `with ${s.instructorName}` : null,
+            s.priceNonMember > 0 ? `${formatINR(s.priceNonMember)} drop-in` : null,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <article
+              key={item.key}
+              className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-line py-4 sm:grid-cols-[90px_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-x-5"
+            >
+              <div>
+                <p className="m-0 font-display text-[24px] font-bold leading-none sm:text-[26px]">
+                  {formatTime(s.startTime)}
+                </p>
+                <p className="m-0 mt-1 text-[12px] text-muted">{formatDuration(s.durationMin)}</p>
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="m-0 text-[16px] font-bold">{s.name}</h3>
+                  <span
+                    className="inline-flex items-center rounded-pill px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[.08em]"
+                    style={{ background: style.bg, color: style.fg }}
+                  >
+                    {style.label}
+                  </span>
+                </div>
+                {meta ? <p className="m-0 mt-1 text-[13px] text-muted">{meta}</p> : null}
+              </div>
+              <div className="col-start-2 flex flex-wrap items-center justify-between gap-3 sm:contents">
+                <SpotsLabel session={s} />
+                <BookAction session={s} when={when} onBook={onBook} />
+              </div>
+            </article>
+          );
+        })
+      ) : (
+        <div className="mt-4">
+          <EmptyDay day={day} filtered={day.items.length > 0} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Loading state — seven shimmering day columns (day chips on mobile). */
 export function TimetableSkeleton() {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-      {Array.from({ length: 7 }, (_, i) => (
-        <div key={i} className="animate-[shimmer_1.4s_ease-in-out_infinite]">
-          <SkeletonBlock className="mb-3.5 h-3.5 w-3/5 rounded" />
-          <SkeletonBlock className="mb-2.5 h-24 rounded-[10px]" />
-          <SkeletonBlock className="mb-2.5 h-24 rounded-[10px]" />
-          <SkeletonBlock className="h-24 rounded-[10px]" />
+    <div aria-hidden="true">
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 5 }, (_, i) => (
+          <SkeletonBlock key={i} className="h-10 w-20 rounded-pill" />
+        ))}
+      </div>
+      <SkeletonBlock className="mt-7 h-3.5 w-52 rounded-pill" />
+      <div className="mt-4 hidden grid-cols-7 gap-3 xl:grid">
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i} className="grid content-start gap-2.5">
+            <SkeletonBlock className="h-14 rounded-[14px]" />
+            <SkeletonBlock className="h-40 rounded-[16px]" />
+            <SkeletonBlock className="h-40 rounded-[16px]" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 xl:hidden">
+        <div className="flex gap-2 overflow-hidden">
+          {Array.from({ length: 5 }, (_, i) => (
+            <SkeletonBlock key={i} className="h-[68px] w-[78px] shrink-0 rounded-[14px]" />
+          ))}
         </div>
-      ))}
+        <SkeletonBlock className="mt-5 h-8 w-48" />
+        {Array.from({ length: 3 }, (_, i) => (
+          <SkeletonBlock key={i} className="mt-4 h-20 w-full" />
+        ))}
+      </div>
     </div>
   );
 }

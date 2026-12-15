@@ -2,39 +2,58 @@
 
 import { useId, useState } from "react";
 
+import {
+  BackLink,
+  CheckoutError,
+  CheckoutHeader,
+  DetailsFields,
+  GatewayOffline,
+  GuidelinesConsent,
+  OrderSummary,
+  PriceLines,
+  StepTitle,
+  TestModeRibbon,
+  validateDetails,
+  type CustomerDetails,
+  type DetailsField,
+} from "@/components/checkout/CheckoutParts";
+import type { CheckoutStep } from "@/components/checkout/CheckoutSteps";
+import { classBookingIcs, downloadIcs } from "@/components/checkout/ics";
 import { useLocation } from "@/components/providers/LocationProvider";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Field";
-import { Modal, Spinner } from "@/components/ui/Modal";
+import { Modal, Spinner, SuccessMark } from "@/components/ui/Modal";
 import {
   DAY_LABELS_FULL,
   formatDuration,
   formatINR,
   formatPhone,
   formatTime,
-  isValidEmail,
-  isValidIndianMobile,
 } from "@/lib/format";
-import { telLink } from "@/lib/location-format";
+import { formatAddress } from "@/lib/location-format";
 import type { MgdClassSession } from "@/lib/mgd/types";
 import { openRazorpayCheckout } from "@/lib/razorpay";
 
+import { dayDateLabel, nextOccurrenceDate } from "./schedule-view";
+
 /**
- * Book a class: details → price confirmation → pay → confirmed.
+ * Book a class, as the Checkout board's four-step panel (side panel on
+ * desktop, full screen on mobile): 1 Your details → 2 Review → 3 Pay →
+ * 4 Confirmed.
  *
  * Two things shape this component.
  *
  * ONE: the session id in the timetable is not safe to book. `website-classes`
  * returns a weekly template whose `id` is the next real occurrence, and it
- * rolls forward. So the modal never books the id it was handed — it posts the
+ * rolls forward. So the panel never books the id it was handed — it posts the
  * stable `templateKey` to `/api/booking/quote`, which re-resolves the current
- * id from a fresh read and returns the authoritative price with it.
+ * id from a fresh read and returns the authoritative price with it. The GST
+ * line on Review is computed from THAT amount.
  *
  * TWO: online payment is not switched on yet. `/api/booking/order` returns
- * `503 gateway_not_configured`, which is a designed state here, not an error —
- * "booking online is launching soon, call the gym". When the client's Razorpay
- * credentials land, that same route starts returning orders and the flow
- * continues into Checkout with no change to this file's structure.
+ * `503 gateway_not_configured`, which is a designed state here (step 3, "pay
+ * at the desk"), not an error. When the client's Razorpay credentials land,
+ * that same route starts returning orders and the flow continues into
+ * Checkout with no change to this file's structure.
  */
 
 type Phase =
@@ -45,6 +64,16 @@ type Phase =
   | "gateway_offline"
   | "confirmed"
   | "unavailable";
+
+const STEP_OF: Record<Phase, CheckoutStep> = {
+  details: 1,
+  quoting: 2,
+  confirm: 2,
+  unavailable: 2,
+  paying: 3,
+  gateway_offline: 3,
+  confirmed: 4,
+};
 
 interface Quote {
   sessionId: string;
@@ -77,7 +106,7 @@ export function BookingModal({
   const headingId = useId();
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy={headingId} maxWidth={520}>
+    <Modal open={open} onClose={onClose} labelledBy={headingId} maxWidth={520} variant="panel">
       {/*
         Keyed on the session so picking a different slot re-seeds the form and
         drops any previous quote, without an effect that writes state on open.
@@ -94,6 +123,21 @@ export function BookingModal({
   );
 }
 
+/** "Tue 15 Dec · 19:00" — the date of the occurrence a booking resolves to. */
+function whenOf(slot: { dayOfWeek: number; startTime: string }, now: Date): {
+  label: string;
+  date: string | null;
+} {
+  const date = nextOccurrenceDate(slot, now);
+  const time = formatTime(slot.startTime);
+  return {
+    date,
+    label: date
+      ? `${dayDateLabel(date, slot.dayOfWeek)} · ${time}`
+      : `${DAY_LABELS_FULL[slot.dayOfWeek] ?? ""} ${time}`.trim(),
+  };
+}
+
 function BookingFlow({
   headingId,
   session,
@@ -107,38 +151,37 @@ function BookingFlow({
   const fieldId = useId();
 
   const [phase, setPhase] = useState<Phase>("details");
-  const [values, setValues] = useState({ name: "", phone: "", email: "" });
+  const [values, setValues] = useState<CustomerDetails>({ name: "", phone: "", email: "" });
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [confirmed, setConfirmed] = useState<Confirmed | null>(null);
   const [testMode, setTestMode] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  // Frozen when the panel opens, so the date shown can't tick over mid-flow.
+  const [openedAt] = useState(() => new Date());
 
-  const set = (key: keyof typeof values) => (value: string) => {
+  const set = (key: DetailsField, value: string) => {
     setValues((v) => ({ ...v, [key]: value }));
     setErrorField(null);
   };
 
-  const when = `${DAY_LABELS_FULL[session.dayOfWeek]} ${formatTime(session.startTime)}`;
+  // What the visitor sees: the quote once we have it, else the timetable row.
+  const slot = quote ?? session;
+  const when = whenOf(slot, openedAt);
+  const gymName = quote?.locationName ?? location.short_name;
+  const coach = quote ? quote.instructorName : session.instructorName;
 
   /** Details → quote. Validates locally first so a bad phone costs no request. */
   async function submitDetails(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
 
-    if (values.name.trim().length < 2) {
-      setErrorField("name");
-      setError("Enter your full name.");
-      return;
-    }
-    if (!isValidIndianMobile(values.phone)) {
-      setErrorField("phone");
-      setError("Enter a valid 10-digit mobile number.");
-      return;
-    }
-    if (!isValidEmail(values.email)) {
-      setErrorField("email");
-      setError("Enter a valid email address.");
+    const invalid = validateDetails(values);
+    if (invalid) {
+      setErrorField(invalid.field);
+      setError(invalid.message);
       return;
     }
 
@@ -175,9 +218,13 @@ function BookingFlow({
     }
   }
 
-  /** Confirm → order → Checkout → booking. */
+  /** Review → order → Checkout → booking. */
   async function pay() {
     if (!quote) return;
+    if (!accepted) {
+      setConsentError("Tick the box to accept the gym guidelines and refund policy.");
+      return;
+    }
     setError(null);
     setPhase("paying");
 
@@ -198,6 +245,13 @@ function BookingFlow({
           setPhase("gateway_offline");
           return;
         }
+        // The server re-validates the details; send the visitor to the field.
+        if (order?.field === "name" || order?.field === "phone" || order?.field === "email") {
+          setErrorField(order.field);
+          setError(order.message ?? "Check your details.");
+          setPhase("details");
+          return;
+        }
         setError(order?.message ?? "We couldn't start the payment.");
         setPhase("confirm");
         return;
@@ -212,7 +266,7 @@ function BookingFlow({
         amount: order.amount,
         currency: order.currency,
         name: location.name,
-        description: `${session.name} · ${when}`,
+        description: `${session.name} · ${when.label}`,
         customer: values,
       });
 
@@ -245,33 +299,73 @@ function BookingFlow({
       setPhase("confirmed");
     } catch (err) {
       // Includes the customer closing Checkout, which is not a failure.
-      setError(
-        err instanceof Error ? err.message : "The payment did not complete.",
-      );
+      setError(err instanceof Error ? err.message : "The payment did not complete.");
       setPhase("confirm");
     }
   }
 
+  function addToCalendar() {
+    if (!confirmed || !when.date) return;
+    const ics = classBookingIcs({
+      uid: `booking-${confirmed.bookingId}@${window.location.host}`,
+      title: `${slot.name} · ${location.name}`,
+      date: when.date,
+      startTime: slot.startTime,
+      durationMin: slot.durationMin,
+      location: `${location.name}, ${formatAddress(location)}`,
+      description: [
+        coach ? `Coach: ${coach}.` : null,
+        `Booking ref: ${confirmed.bookingId}.`,
+        "Need to cancel? Do it more than 4 hours before the class starts.",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    });
+    if (ics) downloadIcs(`${slot.name.replace(/[^\w]+/g, "-").toLowerCase()}-${when.date}.ics`, ics);
+  }
+
+  const step = STEP_OF[phase];
+  const header = (
+    <CheckoutHeader
+      headingId={headingId}
+      eyebrow={`Book a class · ${location.short_name}`}
+      title={slot.name}
+      sub={[when.label, formatDuration(slot.durationMin), coach].filter(Boolean).join(" · ")}
+      step={step}
+    />
+  );
+
   // ---------------------------------------------------------------- confirmed
   if (phase === "confirmed" && confirmed) {
     return (
-      <div className="text-center">
+      <div>
+        {header}
         {testMode ? <TestModeRibbon /> : null}
-        <div className="mb-3 font-display text-[26px] font-semibold uppercase" id={headingId}>
-          You&rsquo;re booked
+        <div className="text-center">
+          <SuccessMark />
+          <p className="m-0 font-display text-[30px] font-bold uppercase leading-none">
+            You&rsquo;re in.
+          </p>
+          <p className="m-0 mt-3 text-[15px] leading-[1.6] text-muted">
+            {slot.name} · {when.label} at {confirmed.locationName ?? gymName}. We&rsquo;ve emailed
+            your confirmation to <b className="text-ink">{values.email}</b>.
+          </p>
+          <p className="m-0 mt-2 text-[13px] text-muted">Paid {formatINR(confirmed.amountCharged)}</p>
+          <div className="mt-6 grid gap-2.5">
+            {when.date ? (
+              <Button variant="ink" block onClick={addToCalendar}>
+                Add to calendar
+              </Button>
+            ) : null}
+            <Button variant="outline" block onClick={onClose}>
+              Done
+            </Button>
+          </div>
+          <p className="m-0 mt-4 text-[13px] text-muted">
+            Booking ref{" "}
+            <b className="font-mono text-ink">{confirmed.bookingId.slice(0, 8).toUpperCase()}</b>
+          </p>
         </div>
-        <p className="m-0 text-[14px] leading-[1.6] text-muted">
-          {session.name} · {when} at{" "}
-          {confirmed.locationName ?? location.short_name}. We&rsquo;ve emailed your
-          confirmation to <b className="text-text">{values.email}</b>.
-        </p>
-        <p className="mt-3 text-[13px] text-muted">
-          Paid {formatINR(confirmed.amountCharged)} · Booking{" "}
-          <b className="text-text">{confirmed.bookingId.slice(0, 8)}</b>
-        </p>
-        <Button className="mt-6" block onClick={onClose}>
-          Done
-        </Button>
       </div>
     );
   }
@@ -280,34 +374,19 @@ function BookingFlow({
   if (phase === "gateway_offline") {
     return (
       <div>
-        <div className="mb-3 font-display text-[24px] font-semibold uppercase" id={headingId}>
-          Booking online is launching soon
-        </div>
-        <p className="m-0 text-[14px] leading-[1.6] text-muted">
-          We can&rsquo;t take card payments on the site just yet. Call{" "}
-          {location.short_name} and the desk will book you straight into{" "}
-          <b className="text-text">{session.name}</b> on {when} — your place is
-          not held until you do.
-        </p>
-
-        <div className="mt-5 rounded-field border border-accent bg-accent-soft p-4">
-          <div className="text-[11px] font-bold uppercase tracking-[.08em] text-muted">
-            Call {location.short_name}
-          </div>
-          <a
-            href={telLink(location)}
-            className="mt-1 block font-display text-[24px] font-semibold text-text"
-          >
-            {formatPhone(location.phone)}
-          </a>
-        </div>
-
-        <p className="mt-4 text-[12px] leading-[1.6] text-muted">
-          Nothing has been charged and no booking has been made.
-        </p>
-        <Button className="mt-5" block onClick={onClose}>
-          Close
-        </Button>
+        {header}
+        <GatewayOffline
+          location={location}
+          outcome="No booking has been made."
+          action={
+            <>
+              book you into <b>{slot.name}</b> on {when.label}. Your place isn&rsquo;t held until
+              you do
+            </>
+          }
+          waMessage={`Hi, I'd like to book ${slot.name} on ${when.label}.`}
+          onClose={onClose}
+        />
       </div>
     );
   }
@@ -316,10 +395,9 @@ function BookingFlow({
   if (phase === "unavailable") {
     return (
       <div>
-        <div className="mb-3 font-display text-[24px] font-semibold uppercase" id={headingId}>
-          That slot isn&rsquo;t available
-        </div>
-        <p className="m-0 text-[14px] leading-[1.6] text-muted">{error}</p>
+        {header}
+        <StepTitle>That slot isn&rsquo;t available</StepTitle>
+        <p className="m-0 text-[15px] leading-[1.6] text-muted">{error}</p>
         <Button className="mt-6" block onClick={onClose}>
           Pick another class
         </Button>
@@ -328,64 +406,74 @@ function BookingFlow({
   }
 
   // --------------------------------------------------------------- in flight
-  if (phase === "quoting") return <Spinner label="Checking that slot…" />;
-  if (phase === "paying") return <Spinner label="Opening payment…" />;
+  if (phase === "quoting") {
+    return (
+      <div>
+        {header}
+        <Spinner label="Checking that slot…" />
+      </div>
+    );
+  }
+  if (phase === "paying") {
+    return (
+      <div>
+        {header}
+        {testMode ? <TestModeRibbon /> : null}
+        <Spinner label="Opening payment…" />
+        <p className="m-0 text-center text-[13px] leading-[1.6] text-muted">
+          Finish paying in the Razorpay window (UPI, cards or netbanking). Keep this panel open
+          until it confirms.
+        </p>
+      </div>
+    );
+  }
 
-  // ------------------------------------------------------ price confirmation
+  // ------------------------------------------------------------------ review
   if (phase === "confirm" && quote) {
     return (
       <div>
-        <div className="mb-1 font-display text-[24px] font-semibold uppercase" id={headingId}>
-          Confirm your booking
-        </div>
-        <p className="m-0 mb-5 text-[13px] text-muted">
-          Check the details, then pay to hold your spot.
+        {header}
+        <StepTitle>Review</StepTitle>
+        <OrderSummary
+          title={`${quote.name} · ${when.label}`}
+          detail={[quote.instructorName, gymName, formatDuration(quote.durationMin)]
+            .filter(Boolean)
+            .join(" · ")}
+        />
+        <p className="m-0 mt-3 text-[13px] text-muted">
+          Booking for <b className="text-ink">{values.name}</b> · {formatPhone(values.phone)}
         </p>
-
-        <dl className="m-0 rounded-field border border-line">
-          <Row label="Class" value={quote.name} />
-          <Row
-            label="When"
-            value={`${DAY_LABELS_FULL[quote.dayOfWeek]} ${formatTime(quote.startTime)} · ${formatDuration(quote.durationMin)}`}
-          />
-          {quote.instructorName ? (
-            <Row label="Coach" value={quote.instructorName} />
-          ) : null}
-          <Row label="Gym" value={quote.locationName ?? location.name} />
-          <Row label="Name" value={values.name} />
-          <Row label="Mobile" value={formatPhone(values.phone)} />
-          <Row
-            label="Total"
-            value={formatINR(quote.amount)}
-            emphasis
-          />
-        </dl>
-
         {quote.spotsLeft <= 3 ? (
-          <p className="mt-3 text-[12px] font-semibold text-accent">
+          <p className="m-0 mt-2 text-[13px] font-bold text-warn">
             Only {quote.spotsLeft} spot{quote.spotsLeft === 1 ? "" : "s"} left.
           </p>
         ) : null}
 
-        {error ? (
-          <p className="mt-4 text-[13px] leading-[1.6] text-accent" role="alert">
-            {error}
-          </p>
-        ) : null}
+        <PriceLines label="Drop-in" total={quote.amount} />
+
+        <GuidelinesConsent
+          id={`${fieldId}-consent`}
+          checked={accepted}
+          onChange={(next) => {
+            setAccepted(next);
+            if (next) setConsentError(null);
+          }}
+          error={consentError}
+        />
+
+        {error ? <CheckoutError>{error}</CheckoutError> : null}
 
         <Button className="mt-5" block onClick={pay}>
-          Pay {formatINR(quote.amount)}
+          Confirm booking
         </Button>
-        <button
-          type="button"
+        <BackLink
           onClick={() => {
             setError(null);
             setPhase("details");
           }}
-          className="mt-3 w-full cursor-pointer border-0 bg-transparent text-[12px] text-muted underline"
         >
           Change details
-        </button>
+        </BackLink>
       </div>
     );
   }
@@ -393,106 +481,37 @@ function BookingFlow({
   // ----------------------------------------------------------------- details
   return (
     <form onSubmit={submitDetails} noValidate>
-      <div className="mb-1 font-display text-[24px] font-semibold uppercase" id={headingId}>
-        Book {session.name}
-      </div>
-      <p className="m-0 mb-5 text-[13px] text-muted">
-        {when} · {formatDuration(session.durationMin)} at {location.short_name}
-        {session.instructorName ? ` · ${session.instructorName}` : ""}
-        {/*
-          Indicative: the amount actually charged is re-quoted from the
-          authoritative price endpoint on the next step, so this can never be
-          the number someone is billed.
-        */}
-        {session.priceNonMember > 0 ? (
-          <> · <b className="text-text">{formatINR(session.priceNonMember)}</b></>
-        ) : null}
-      </p>
+      {header}
+      <StepTitle>Your details</StepTitle>
+      <DetailsFields
+        idPrefix={fieldId}
+        values={values}
+        onChange={set}
+        errorField={errorField}
+        error={error}
+        phoneHint="We'll text your booking confirmation here."
+      />
 
-      <div className="grid gap-3.5">
-        <Input
-          id={`${fieldId}-name`}
-          label="Full name"
-          value={values.name}
-          onChange={(e) => set("name")(e.target.value)}
-          autoComplete="name"
-          error={errorField === "name" ? (error ?? undefined) : undefined}
-          required
-        />
-        <Input
-          id={`${fieldId}-phone`}
-          label="Mobile"
-          type="tel"
-          inputMode="numeric"
-          value={values.phone}
-          onChange={(e) => set("phone")(e.target.value)}
-          autoComplete="tel"
-          hint="We'll text your booking confirmation here."
-          error={errorField === "phone" ? (error ?? undefined) : undefined}
-          required
-        />
-        <Input
-          id={`${fieldId}-email`}
-          label="Email"
-          type="email"
-          value={values.email}
-          onChange={(e) => set("email")(e.target.value)}
-          autoComplete="email"
-          error={errorField === "email" ? (error ?? undefined) : undefined}
-          required
-        />
-      </div>
-
-      {error && !errorField ? (
-        <p className="mt-4 text-[13px] leading-[1.6] text-accent" role="alert">
-          {error}
+      {/*
+        Indicative: the amount actually charged is re-quoted from the
+        authoritative price endpoint on the next step, so this can never be
+        the number someone is billed.
+      */}
+      {session.priceNonMember > 0 ? (
+        <p className="m-0 mt-4 text-[13px] text-muted">
+          Drop-in <b className="text-ink">{formatINR(session.priceNonMember)}</b> incl. GST. You&rsquo;ll
+          see the total before you pay.
         </p>
       ) : null}
+
+      {error && !errorField ? <CheckoutError>{error}</CheckoutError> : null}
 
       <Button type="submit" className="mt-5" block>
         Continue
       </Button>
-      <p className="mt-3 text-center text-[11px] leading-[1.6] text-muted">
-        Class fee is charged at booking. Cancellations follow the gym&rsquo;s class
-        policy.
+      <p className="m-0 mt-3 text-center text-[12px] leading-[1.6] text-muted">
+        Class fee is charged at booking. Cancellations follow the gym&rsquo;s class policy.
       </p>
     </form>
-  );
-}
-
-function Row({
-  label,
-  value,
-  emphasis = false,
-}: {
-  label: string;
-  value: string;
-  emphasis?: boolean;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-line px-4 py-3 last:border-b-0">
-      <dt className="m-0 text-[11px] font-bold uppercase tracking-[.08em] text-muted">
-        {label}
-      </dt>
-      <dd
-        className={`m-0 text-right ${
-          emphasis ? "font-display text-[20px] font-semibold" : "text-[14px]"
-        }`}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-/**
- * Shown only when the API reports `test_mode: true` on the order — never
- * inferred from the shape of a key, so it cannot lie in either direction.
- */
-function TestModeRibbon() {
-  return (
-    <div className="mb-4 rounded-pill border border-accent bg-accent-soft px-4 py-2 text-[11px] font-bold uppercase tracking-[.08em] text-text">
-      Test mode — no real money moved
-    </div>
   );
 }
