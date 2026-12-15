@@ -1,189 +1,189 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import { useCart } from "@/components/providers/CartProvider";
+import { buttonClass } from "@/components/ui/Button";
 import { CoverImage } from "@/components/ui/CoverImage";
 import { formatINR } from "@/lib/format";
-import { GST_RATE } from "@/lib/shop";
+import { QtyStepper } from "./QtyStepper";
+
+/** Kept for any old import; the stepper lives in `./QtyStepper`. */
+export { QtyStepper };
 
 /**
- * The slide-in cart, per the Shop design: a 420px panel pinned to the right,
- * scrolling line items, and a fixed totals footer.
+ * The slide-in mini cart. Adding to cart opens it (the CartProvider does that
+ * on every add), so the shopper sees the item land without leaving the page;
+ * "View cart" goes to /cart (the full Cart board) and "Checkout" straight on.
  *
- * The GST line here is a DISPLAY estimate. Phase 5 sends the cart to
- * MyGymDesk, which resolves every price, tax and stock check server-side —
- * a client-computed total is never an input to a payment.
+ * Totals are the stored line prices, all-in — "Incl. GST" is shown as
+ * included, never added on top (that is what checkout charges). The cart page
+ * re-checks every line against live price and stock.
  */
 export function CartDrawer() {
   const { isOpen, closeCart, lines, setQty, remove } = useCart();
+  const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const restoreTo = document.activeElement as HTMLElement | null;
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeCart();
+      if (event.key === "Escape") {
+        closeCart();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      // Keep Tab inside the drawer.
+      const focusable = panelRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     document.addEventListener("keydown", onKeyDown);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    panelRef.current?.focus();
+
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previous;
+      restoreTo?.focus?.();
     };
   }, [isOpen, closeCart]);
 
   if (!isOpen) return null;
 
-  const subtotal = lines.reduce(
-    (sum, line) => sum + line.snapshot.price * line.qty,
-    0,
-  );
-  const gst = Math.round(subtotal * GST_RATE);
+  const count = lines.reduce((sum, line) => sum + line.qty, 0);
+  const subtotal = lines.reduce((sum, line) => sum + line.snapshot.price * line.qty, 0);
 
   return (
     <div
-      className="fixed inset-0 z-[220] flex justify-end bg-black/60"
+      className="fixed inset-0 z-[220] flex justify-end bg-ink/50"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) closeCart();
       }}
     >
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Your cart"
-        className="flex h-full w-[min(420px,100%)] flex-col border-l border-line bg-surface"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="flex h-full w-[min(420px,100%)] animate-[slideInRight_.28s_ease-out_both] flex-col bg-white outline-none sm:border-l-2 sm:border-ink"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line p-5">
-          <span className="font-display text-[20px] font-semibold uppercase">
-            Your cart
-          </span>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <h2
+            id={titleId}
+            className="m-0 font-display text-[24px] font-bold uppercase leading-none tracking-[.01em]"
+          >
+            Your cart{count > 0 ? ` · ${count}` : ""}
+          </h2>
           <button
             type="button"
             onClick={closeCart}
             aria-label="Close cart"
-            className="h-8 w-8 cursor-pointer rounded-full border border-line bg-transparent text-text transition-colors hover:border-accent"
+            className="grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-line bg-white text-ink transition-colors hover:border-ink"
           >
-            <span aria-hidden="true">✕</span>
+            <span aria-hidden="true" className="text-[16px] leading-none">✕</span>
           </button>
         </div>
 
-        <div className="grid flex-auto content-start gap-3.5 overflow-y-auto p-5">
+        <div className="flex-auto overflow-y-auto px-5">
           {lines.length === 0 ? (
-            <div className="py-[60px] text-center">
-              <div className="mb-2 font-display text-[18px] font-semibold uppercase">
-                Your cart is empty
-              </div>
-              <p className="m-0 text-[13px] text-muted">
+            <div className="py-16 text-center">
+              <div className="font-display text-[22px] font-bold uppercase">Your cart is empty</div>
+              <p className="m-0 mt-2 text-[14px] text-muted">
                 Add something from the shop to get started.
               </p>
             </div>
           ) : (
-            lines.map((line) => (
-              <div key={line.productId} className="flex items-center gap-3">
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg">
-                  <CoverImage
-                    src={line.snapshot.imageUrl}
-                    alt={line.snapshot.name}
-                    placeholderLabel={line.snapshot.name.toLowerCase()}
-                  />
-                </div>
-                <div className="min-w-0 flex-auto">
-                  <div className="text-[13px] font-semibold leading-[1.35]">
-                    {line.snapshot.name}
+            <ul className="m-0 list-none p-0">
+              {lines.map((line) => (
+                <li key={line.productId} className="flex gap-3 border-b border-line py-4">
+                  <span className="block h-16 w-16 shrink-0 overflow-hidden rounded-[10px] border border-card-line">
+                    <CoverImage src={line.snapshot.imageUrl} alt="" placeholderLabel="Photo" />
+                  </span>
+                  <div className="min-w-0 flex-auto">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-bold leading-[1.35]">{line.snapshot.name}</div>
+                        {line.snapshot.size || line.snapshot.brand ? (
+                          <div className="text-[12px] text-muted">
+                            {[line.snapshot.brand, line.snapshot.size].filter(Boolean).join(" · ")}
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className="shrink-0 text-[14px] font-bold">
+                        {formatINR(line.snapshot.price * line.qty)}
+                      </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3">
+                      <QtyStepper
+                        size="sm"
+                        qty={line.qty}
+                        min={0}
+                        onChange={(next) => setQty(line.productId, next)}
+                        label={`Quantity of ${line.snapshot.name}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => remove(line.productId)}
+                        className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-[13px] text-ink underline underline-offset-2 hover:text-accent-hover"
+                      >
+                        Remove<span className="sr-only"> {line.snapshot.name}</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="mt-0.5 text-[12px] text-muted">
-                    {line.snapshot.size ?? line.snapshot.brand ?? ""}
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <QtyStepper
-                      qty={line.qty}
-                      onChange={(next) => setQty(line.productId, next)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => remove(line.productId)}
-                      className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-semibold uppercase tracking-[.06em] text-muted transition-colors hover:text-accent"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-                <div className="shrink-0 text-[14px] font-bold">
-                  {formatINR(line.snapshot.price * line.qty)}
-                </div>
-              </div>
-            ))
+                </li>
+              ))}
+            </ul>
           )}
         </div>
 
-        <div className="grid gap-2.5 border-t border-line p-5">
-          <div className="flex justify-between text-[13px] text-muted">
-            <span>Subtotal</span>
-            <span>{formatINR(subtotal)}</span>
-          </div>
-          <div className="flex justify-between text-[13px] text-muted">
-            <span>GST (18%)</span>
-            <span>{formatINR(gst)}</span>
-          </div>
-          <div className="flex justify-between text-[17px] font-bold">
-            <span>Total</span>
-            <span>{formatINR(subtotal + gst)}</span>
-          </div>
+        <div className="border-t border-line bg-surface2 px-5 pb-5 pt-4">
           {lines.length > 0 ? (
-            <Link
-              href="/checkout"
-              onClick={closeCart}
-              className="mt-1.5 rounded-pill bg-accent px-5 py-[15px] text-center text-[13px] font-bold uppercase tracking-[.08em] text-accent-ink transition-[filter] hover:text-accent-ink hover:brightness-[1.08]"
-            >
-              Checkout
-            </Link>
+            <>
+              <div className="flex justify-between text-[14px]">
+                <span>Items</span>
+                <span>{formatINR(subtotal)}</span>
+              </div>
+              <div className="mt-1.5 flex justify-between text-[14px] text-muted">
+                <span>Incl. GST</span>
+                <span>Included</span>
+              </div>
+              <div className="mt-2 flex justify-between text-[18px] font-bold">
+                <span>Total</span>
+                <span>{formatINR(subtotal)}</span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <Link href="/cart" onClick={closeCart} className={buttonClass({ variant: "outline", block: true })}>
+                  View cart
+                </Link>
+                <Link href="/checkout" onClick={closeCart} className={buttonClass({ block: true })}>
+                  Checkout
+                </Link>
+              </div>
+            </>
           ) : (
-            <Link
-              href="/shop"
-              onClick={closeCart}
-              className="mt-1.5 rounded-pill border border-line px-5 py-[15px] text-center text-[13px] font-bold uppercase tracking-[.08em] transition-colors hover:border-accent"
-            >
+            <Link href="/shop" onClick={closeCart} className={buttonClass({ variant: "outline", block: true })}>
               Browse the shop
             </Link>
           )}
         </div>
       </aside>
     </div>
-  );
-}
-
-export function QtyStepper({
-  qty,
-  onChange,
-  max = 10,
-}: {
-  qty: number;
-  onChange: (next: number) => void;
-  max?: number;
-}) {
-  return (
-    <span className="flex shrink-0 items-center overflow-hidden rounded-pill border border-line">
-      <button
-        type="button"
-        onClick={() => onChange(qty - 1)}
-        aria-label="Decrease quantity"
-        className="h-[30px] w-[30px] cursor-pointer border-0 bg-transparent text-[16px] text-text transition-colors hover:bg-surface2"
-      >
-        <span aria-hidden="true">−</span>
-      </button>
-      <span className="min-w-[26px] text-center text-[13px] font-bold" aria-live="polite">
-        {qty}
-      </span>
-      <button
-        type="button"
-        onClick={() => onChange(Math.min(qty + 1, max))}
-        disabled={qty >= max}
-        aria-label="Increase quantity"
-        className="h-[30px] w-[30px] cursor-pointer border-0 bg-transparent text-[16px] text-text transition-colors hover:bg-surface2 disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <span aria-hidden="true">+</span>
-      </button>
-    </span>
   );
 }
