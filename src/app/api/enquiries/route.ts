@@ -46,6 +46,31 @@ const SOURCES: EnquirySource[] = [
   "other",
 ];
 
+/**
+ * Lead-source labels from the client's boards ("Website – free trial",
+ * "Website – PT consult" …). A whitelist, so the browser cannot write
+ * arbitrary text into the gym's CRM; anything else falls back to the
+ * enquiry's own source.
+ */
+const LEAD_LABELS: Record<string, string> = {
+  home: "Website – home",
+  "free-trial": "Website – free trial",
+  "free-class": "Website – free class",
+  "pt-consult": "Website – PT consult",
+  contact: "Website – contact",
+  memberships: "Website – memberships",
+  classes: "Website – classes",
+  branch: "Website – branch page",
+};
+
+const SOURCE_LABELS: Record<EnquirySource, string> = {
+  contact_form: "Website – contact",
+  trial_modal: "Website – free trial",
+  appointment_form: "Website – home",
+  packages_enquiry: "Website – memberships",
+  other: "Website",
+};
+
 /** Generous for a human, tight for a bot. */
 const LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 };
 
@@ -66,6 +91,7 @@ interface Payload {
   location_slug?: unknown;
   source?: unknown;
   source_page?: unknown;
+  lead_label?: unknown;
   whatsapp_opt_in?: unknown;
   /** Honeypot. Any value means "bot". */
   company?: unknown;
@@ -225,7 +251,14 @@ export async function POST(request: Request) {
       interest: record.interest ?? undefined,
       notes: record.message ?? undefined,
       source: "website",
-      source_details: record.source_page ?? undefined,
+      // "Website – free trial · /free-trial" — what the desk sees in GymDesk.
+      source_details: [
+        (typeof payload.lead_label === "string" && LEAD_LABELS[payload.lead_label]) ||
+          SOURCE_LABELS[record.source],
+        record.source_page,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       city: location?.city,
       // *(1.4)* File the lead on the branch the visitor actually chose.
       // Our key is tenant-wide, so it may name any of the gym's branches.

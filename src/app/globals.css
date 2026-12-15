@@ -288,6 +288,16 @@
     background-position: 28px 0;
   }
 }
+@keyframes slideInRight {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
 @keyframes shimmer {
   0% {
     opacity: 0.55;
