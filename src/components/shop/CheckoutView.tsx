@@ -12,6 +12,7 @@ import { Card, Eyebrow, Heading, SkeletonBlock } from "@/components/ui/Primitive
 import { cn } from "@/lib/cn";
 import { INDIAN_STATES } from "@/lib/fixtures/site-content";
 import { formatINR, formatPhone, isValidEmail, isValidIndianMobile } from "@/lib/format";
+import { SHIPPING_FLAT_RATE } from "@/lib/shop";
 import { formatAddress, telLink } from "@/lib/location-format";
 import type { MgdProduct } from "@/lib/mgd/types";
 import { openRazorpayCheckout } from "@/lib/razorpay";
@@ -547,7 +548,7 @@ export function CheckoutView({
               />
               <SummaryRow
                 label={isShip ? "Delivery" : "Pickup"}
-                value={isShip ? "Confirmed before dispatch" : "Free"}
+                value={isShip ? `${formatINR(SHIPPING_FLAT_RATE)}, settled before dispatch` : "Free"}
               />
               <SummaryRow label="Incl. GST" value="Included" muted />
               <SummaryRow label="Total" value={formatINR(total)} strong />

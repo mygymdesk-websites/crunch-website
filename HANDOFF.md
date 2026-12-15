@@ -107,8 +107,10 @@ against a database without it.
 11. App name: policies say "the Member App", the account page says "CrunchX".
     Store links for the app panel (none exist yet).
 12. Terms still say an account is needed to book/buy, but checkout is guest.
-13. Shop delivery: "flat ₹79" is shown, but the order API cannot charge it —
-    checkout says delivery is confirmed before dispatch.
+13. Shop delivery: your boards say "₹79 flat", and the site shows it, but the
+    order API cannot charge shipping — cart and checkout say "₹79, settled
+    before dispatch" and the online total excludes it. Needs a MyGymDesk
+    change to charge it online.
 
 **Assets** — full-resolution photos (the design's are previews): branch
 cards 1600×1000, branch heroes 2400×1350, home and about heroes 2000×1500,

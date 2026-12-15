@@ -9,7 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, Eyebrow, Heading, SkeletonBlock } from "@/components/ui/Primitives";
 import { formatINR } from "@/lib/format";
 import type { MgdProduct } from "@/lib/mgd/types";
-import { productSlug } from "@/lib/shop";
+import { SHIPPING_FLAT_RATE, productSlug } from "@/lib/shop";
 import {
   CartThumb,
   FulfilmentChoice,
@@ -149,7 +149,7 @@ export function CartView({
           <p className="m-0 mt-3 text-[13px] leading-[1.6] text-muted">
             {fulfilment === "pickup"
               ? `Ready at the ${location.short_name} desk within 24 hours — we'll message you when it's bagged.`
-              : `Packed at ${location.short_name} and shipped via Shiprocket. Delivery isn't part of the online payment: we'll confirm the courier and any charge before dispatch.`}
+              : `Packed at ${location.short_name} and shipped via Shiprocket. Delivery (${formatINR(SHIPPING_FLAT_RATE)} flat) isn't part of the online payment yet: the desk confirms the courier and settles it with you before dispatch.`}
           </p>
         </Card>
       </div>
@@ -161,7 +161,7 @@ export function CartView({
             <SummaryRow label="Items" value={formatINR(subtotal)} />
             <SummaryRow
               label={fulfilment === "pickup" ? "Pickup" : "Delivery"}
-              value={fulfilment === "pickup" ? "Free" : "Confirmed before dispatch"}
+              value={fulfilment === "pickup" ? "Free" : `${formatINR(SHIPPING_FLAT_RATE)}, settled before dispatch`}
             />
             <SummaryRow label="Incl. GST" value="Included" muted />
             <SummaryRow label="Total" value={formatINR(subtotal)} strong />

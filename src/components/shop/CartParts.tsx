@@ -8,7 +8,7 @@ import { CoverImage } from "@/components/ui/CoverImage";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/format";
 import type { MgdProduct } from "@/lib/mgd/types";
-import { checkCartLine, joinNames, type LineCheck } from "@/lib/shop";
+import { SHIPPING_FLAT_RATE, checkCartLine, joinNames, type LineCheck } from "@/lib/shop";
 
 export type Fulfilment = "pickup" | "courier";
 
@@ -144,9 +144,10 @@ export function FulfilmentChoice({
         selected={value === "courier"}
         onSelect={() => onChange("courier")}
         title="Delivery"
-        // The order API cannot charge shipping yet, so no figure is shown
-        // here that the total would not contain (owner decision pending).
-        detail="Charge confirmed before dispatch · 3–5 working days"
+        // The client's flat rate (boards: "₹79 · 3–5 working days"). The order
+        // API cannot charge shipping yet, so it is settled before dispatch and
+        // the online total says so — never silently left out.
+        detail={`${formatINR(SHIPPING_FLAT_RATE)} flat · settled before dispatch · 3–5 working days`}
       />
     </div>
   );
