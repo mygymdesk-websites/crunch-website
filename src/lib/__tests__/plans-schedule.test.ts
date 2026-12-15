@@ -72,7 +72,7 @@ describe("groupPlans", () => {
   });
 
   it("computes per-month price and best value", () => {
-    expect(g.memberships.map(perMonth)).toEqual([4500, 4000, 3000, 2055]);
+    expect(g.memberships.map(perMonth)).toEqual([4500, 4000, 3000, 2083]);
     expect(bestValueId(g.memberships)).toBe("Membership-Yearly");
   });
 

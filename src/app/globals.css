@@ -350,46 +350,49 @@
    elements of every kind (sections, spans, headings).
 -------------------------------------------------------------------------- */
 
-/* The red/orange hazard stripe between bands. */
-.stripe-band {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--accent) 0 18px,
-    var(--orange) 18px 36px
-  );
-}
+/* In @layer components so utilities (hidden, text-[16px], !px-…) still win. */
+@layer components {
+  /* The red/orange hazard stripe between bands. */
+  .stripe-band {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--accent) 0 18px,
+      var(--orange) 18px 36px
+    );
+  }
 
-/* Outlined display word set behind a band ("THRIVE", "TRAIN TRANSFORM…"). */
-.ghost-text {
-  font-family: var(--font-display);
-  font-weight: 700;
-  text-transform: uppercase;
-  color: transparent;
-  -webkit-text-stroke: 1.5px rgba(16, 16, 19, 0.14);
-  line-height: 0.9;
-  white-space: nowrap;
-  pointer-events: none;
-  user-select: none;
-}
-.ghost-text--on-ink {
-  -webkit-text-stroke-color: rgba(255, 255, 255, 0.08);
-}
+  /* Outlined display word set behind a band ("THRIVE", "TRAIN TRANSFORM…"). */
+  .ghost-text {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(16, 16, 19, 0.14);
+    line-height: 0.9;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+  .ghost-text--on-ink {
+    -webkit-text-stroke-color: rgba(255, 255, 255, 0.08);
+  }
 
-/* Tilted orange label with a hard ink shadow ("Most popular", "Up next"). */
-.sticker {
-  display: inline-block;
-  transform: rotate(-4deg);
-  background: var(--orange);
-  color: #101013;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 8px 14px;
-  border-radius: 10px;
-  box-shadow: 3px 3px 0 #101013;
-  white-space: nowrap;
+  /* Tilted orange label with a hard ink shadow ("Most popular", "Up next"). */
+  .sticker {
+    display: inline-block;
+    transform: rotate(-4deg);
+    background: var(--orange);
+    color: #101013;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 #101013;
+    white-space: nowrap;
+  }
 }
 
 /* The printed site header must not repeat mid-page (client fix list). */

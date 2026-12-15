@@ -160,7 +160,7 @@ export function Chip({
       aria-pressed={active}
       style={tinted ? { background: tint.bg, borderColor: tint.bg, color: tint.fg } : undefined}
       className={cn(
-        "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-pill border px-3.5 text-[12px] font-semibold uppercase tracking-[.08em] transition-colors duration-150",
+        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-pill border px-3.5 text-[12px] font-semibold uppercase tracking-[.08em] transition-colors duration-150",
         active
           ? "border-ink bg-ink text-white"
           : "border-line-strong bg-white text-ink hover:border-ink",

@@ -38,8 +38,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  xs: "min-h-9 px-4 text-[12px]",
-  sm: "min-h-9 px-4 text-[12px]",
+  // The boards draw .btn.sm at 36px, but their own rule is "touch targets
+  // 44 px minimum" — the rule wins.
+  xs: "min-h-11 px-4 text-[12px]",
+  sm: "min-h-11 px-4 text-[12px]",
   md: "min-h-[46px] px-6 text-[13px]",
   lg: "min-h-[52px] px-7 text-[14px]",
 };

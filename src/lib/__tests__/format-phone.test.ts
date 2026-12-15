@@ -4,12 +4,12 @@ import { formatPhone } from "../format";
 
 describe("formatPhone", () => {
   it("formats mobiles 5 + 5", () => {
-    expect(formatPhone("+917582850085")).toBe("+91 75828 50085");
-    expect(formatPhone("09811024680")).toBe("+91 98110 24680");
+    expect(formatPhone("+919876543210")).toBe("+91 98765 43210");
+    expect(formatPhone("09123456780")).toBe("+91 91234 56780");
   });
 
   it("splits landlines at the STD code (client fix list)", () => {
-    expect(formatPhone("+911244115298")).toBe("+91 124 411 5298");
+    expect(formatPhone("+911725550123")).toBe("+91 172 555 0123");
     expect(formatPhone("+911141234567")).toBe("+91 11 4123 4567");
   });
 

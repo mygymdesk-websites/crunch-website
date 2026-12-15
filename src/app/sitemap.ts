@@ -60,12 +60,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const policies: MetadataRoute.Sitemap = POLICY_DOCS.map((doc) => ({
+  const policies: MetadataRoute.Sitemap = [
+    { url: `${base}/policies`, lastModified: now, changeFrequency: "yearly" as const, priority: 0.3 },
+    ...POLICY_DOCS.map((doc) => ({
     url: `${base}/policies/${doc.slug}`,
     lastModified: now,
-    changeFrequency: "yearly",
+    changeFrequency: "yearly" as const,
     priority: 0.3,
-  }));
+    })),
+  ];
 
   return [...core, ...branches, ...products, ...policies];
 }

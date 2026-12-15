@@ -2,12 +2,44 @@
 
 import { useEffect, useState } from "react";
 
-import { ButtonLink } from "@/components/ui/Button";
-import { Spinner } from "@/components/ui/Modal";
+import { useLocation } from "@/components/providers/LocationProvider";
+import { EmptyState } from "@/components/states/EmptyState";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { ChevronDownIcon } from "@/components/ui/Icons";
+import { Badge, SkeletonBlock } from "@/components/ui/Primitives";
+import { cn } from "@/lib/cn";
 import { formatDate, formatINR } from "@/lib/format";
-import { STATUS_LABEL, statusTone } from "@/lib/orders";
+import { STATUS_LABEL } from "@/lib/orders";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
-import type { Shipment, ShopOrder, ShopOrderItem } from "@/lib/supabase/types";
+import type {
+  Shipment,
+  ShopOrder,
+  ShopOrderItem,
+  ShopOrderStatus,
+} from "@/lib/supabase/types";
+
+/**
+ * Status chip colours. Placed is neutral, in transit is amber, "ready for
+ * pickup" is the one that needs the customer (Crunch red), done is green.
+ */
+const STATUS_CHIP: Record<ShopOrderStatus, string> = {
+  placed: "border-line-strong bg-white text-ink",
+  packed: "border-[#F3DDA0] bg-warn-soft text-warn",
+  shipped: "border-[#F3DDA0] bg-warn-soft text-warn",
+  ready_for_pickup: "border-accent bg-accent text-accent-ink",
+  delivered: "border-ok-line bg-ok-soft text-ok-ink",
+  collected: "border-ok-line bg-ok-soft text-ok-ink",
+};
+
+interface OrdersState {
+  loading: boolean;
+  orders: ShopOrder[];
+  items: ShopOrderItem[];
+  shipments: Shipment[];
+  error: string | null;
+}
+
+const LOAD_FAILED = "We couldn't load your orders just now.";
 
 /**
  * A customer's own orders, read straight from the mirror.
@@ -16,18 +48,21 @@ import type { Shipment, ShopOrder, ShopOrderItem } from "@/lib/supabase/types";
  * back. A policy that only returns your own rows is a stronger guarantee than
  * a `.eq("customer_email", …)` a client could rewrite, and it means this
  * component cannot leak someone else's order even if it asks badly.
+ *
+ * `onCustomerName` hands the name on the latest order up to the greeting —
+ * pass a stable function (a state setter).
  */
-export function MyOrders({ locationName }: { locationName: string }) {
+export function MyOrders({
+  onCustomerName,
+}: {
+  onCustomerName?: (name: string) => void;
+}) {
   const supabase = getBrowserSupabase();
-  const [state, setState] = useState<{
-    loading: boolean;
-    orders: ShopOrder[];
-    items: ShopOrderItem[];
-    shipments: Shipment[];
-    error: string | null;
-    // With no Supabase project there is nothing to load, so start at the final
-    // state rather than setting it synchronously inside the effect.
-  }>({
+  const { location, locations } = useLocation();
+  const [attempt, setAttempt] = useState(0);
+  // With no Supabase project there is nothing to load, so start at the final
+  // state rather than setting it synchronously inside the effect.
+  const [state, setState] = useState<OrdersState>({
     loading: Boolean(supabase),
     orders: [],
     items: [],
@@ -40,6 +75,9 @@ export function MyOrders({ locationName }: { locationName: string }) {
     if (!supabase) return;
     let cancelled = false;
 
+    const fail = () =>
+      setState({ loading: false, orders: [], items: [], shipments: [], error: LOAD_FAILED });
+
     (async () => {
       try {
         const { data: orders, error } = await supabase
@@ -50,13 +88,7 @@ export function MyOrders({ locationName }: { locationName: string }) {
 
         if (cancelled) return;
         if (error) {
-          setState({
-            loading: false,
-            orders: [],
-            items: [],
-            shipments: [],
-            error: "We couldn't load your orders just now.",
-          });
+          fail();
           return;
         }
 
@@ -75,60 +107,59 @@ export function MyOrders({ locationName }: { locationName: string }) {
         }
 
         if (!cancelled) {
-          setState({
-            loading: false,
-            orders: rows,
-            items,
-            shipments,
-            error: null,
-          });
+          setState({ loading: false, orders: rows, items, shipments, error: null });
+          const latestName = rows.find((o) => o.customer_name?.trim())?.customer_name;
+          if (latestName) onCustomerName?.(latestName);
         }
       } catch {
         // A transport failure (offline, blocked origin) rejects rather than
-        // returning an error object. Without this the view would sit on
-        // "Loading your orders…" forever, which reads as a hang, not a problem.
-        if (!cancelled) {
-          setState({
-            loading: false,
-            orders: [],
-            items: [],
-            shipments: [],
-            error: "We couldn't load your orders just now.",
-          });
-        }
+        // returning an error object. Without this the view would sit on the
+        // skeleton forever, which reads as a hang, not a problem.
+        if (!cancelled) fail();
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [supabase]);
+  }, [supabase, attempt, onCustomerName]);
 
-  if (state.loading) return <Spinner label="Loading your orders…" />;
+  if (state.loading) return <OrdersSkeleton />;
 
   if (state.error) {
     return (
-      <p className="rounded-[16px] border border-line bg-surface p-6 text-center text-[13px] text-muted">
-        {state.error}
-      </p>
+      <EmptyState
+        tone="danger"
+        titleAs="h3"
+        title="Your orders didn't load"
+        body={`${state.error} Try again in a moment.`}
+        actions={
+          <Button
+            variant="ink"
+            onClick={() => {
+              setState((s) => ({ ...s, loading: true, error: null }));
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
+        }
+      />
     );
   }
 
   if (state.orders.length === 0) {
     return (
-      <div className="rounded-[16px] border border-line bg-surface px-5 py-[52px] text-center">
-        <div className="mb-2 font-display text-[19px] font-semibold uppercase">
-          No orders yet
-        </div>
-        <p className="mx-auto m-0 mb-[18px] max-w-[46ch] text-[13px] leading-[1.6] text-muted">
-          Shop orders placed on this site appear here with their status,
-          tracking and GST invoice number. The counter at {locationName} has
-          everything in the meantime.
-        </p>
-        <ButtonLink href="/shop" size="sm">
-          Browse the shop
-        </ButtonLink>
-      </div>
+      <EmptyState
+        titleAs="h3"
+        title="No orders yet"
+        body={`Shop orders placed on this site appear here with their status, tracking and GST invoice number.${
+          location?.short_name
+            ? ` The counter at ${location.short_name} has everything in the meantime.`
+            : ""
+        }`}
+        actions={<ButtonLink href="/shop">Browse the shop</ButtonLink>}
+      />
     );
   }
 
@@ -139,107 +170,198 @@ export function MyOrders({ locationName }: { locationName: string }) {
     itemsByOrder.set(item.order_id, list);
   }
   const shipmentByOrder = new Map(state.shipments.map((s) => [s.order_id, s]));
+  const gymName = (slug: string | null) =>
+    locations.find((l) => l.slug === slug)?.short_name ?? null;
 
   return (
-    <div className="overflow-hidden rounded-[16px] border border-line bg-surface">
+    <ul className="m-0 list-none overflow-hidden rounded-card border border-card-line bg-white p-0">
       {state.orders.map((order) => {
         const lines = itemsByOrder.get(order.id) ?? [];
         const shipment = shipmentByOrder.get(order.id);
         const expanded = open === order.id;
-        const tone = statusTone(order.status);
+        const panelId = `order-${order.id}`;
+        const gym = gymName(order.location_slug);
+        const fulfilment =
+          order.fulfilment === "pickup"
+            ? gym
+              ? `Collect at ${gym}`
+              : "Collect at the gym"
+            : "Delivery";
 
         return (
-          <div key={order.id} className="border-b border-line last:border-b-0">
+          <li key={order.id} className="border-b border-line last:border-b-0">
             <button
               type="button"
               onClick={() => setOpen(expanded ? null : order.id)}
               aria-expanded={expanded}
-              className="flex w-full cursor-pointer flex-wrap items-center gap-3 border-0 bg-transparent px-5 py-4 text-left"
+              aria-controls={panelId}
+              className="flex min-h-[72px] w-full cursor-pointer flex-wrap items-center gap-x-4 gap-y-2 border-0 bg-transparent px-5 py-4 text-left text-ink transition-colors duration-150 hover:bg-surface2"
             >
-              <span className="min-w-0 flex-[1_1_180px]">
-                <span className="block text-[14px] font-bold">
+              <span className="min-w-0 flex-[1_1_200px]">
+                <span className="block text-[15px] font-bold [overflow-wrap:anywhere]">
                   {order.mgd_order_number ?? order.order_number}
                 </span>
-                <span className="mt-0.5 block text-[12px] text-muted">
-                  {formatDate(order.placed_at)} ·{" "}
-                  {order.fulfilment === "pickup"
-                    ? "Collect at gym"
-                    : "Delivery"}
+                <span className="mt-0.5 block text-[13px] text-muted">
+                  {formatDate(order.placed_at)} · {fulfilment}
                 </span>
               </span>
 
-              <span
-                className={`shrink-0 rounded-pill px-3 py-1 text-[10px] font-bold uppercase tracking-[.08em] ${
-                  tone === "accent"
-                    ? "bg-accent text-accent-ink"
-                    : tone === "done"
-                      ? "bg-surface2 text-muted"
-                      : "border border-accent text-text"
-                }`}
-              >
-                {STATUS_LABEL[order.status]}
+              <span className="flex flex-wrap items-center gap-2">
+                {order.oversold ? <Badge tone="warn">Stock check</Badge> : null}
+                <span
+                  className={cn(
+                    "inline-flex min-h-8 items-center rounded-pill border px-3 text-[11px] font-bold uppercase tracking-[.08em]",
+                    STATUS_CHIP[order.status],
+                  )}
+                >
+                  {STATUS_LABEL[order.status]}
+                </span>
               </span>
 
-              <span className="shrink-0 text-[15px] font-bold">
-                {formatINR(order.grand_total)}
+              <span className="ml-auto flex shrink-0 items-center gap-3">
+                <span className="text-[16px] font-bold tabular-nums">
+                  {formatINR(order.grand_total)}
+                </span>
+                <ChevronDownIcon
+                  size={14}
+                  className={cn(
+                    "transition-transform duration-200",
+                    expanded && "rotate-180",
+                  )}
+                />
+                <span className="sr-only">
+                  {expanded ? "Hide order details" : "Show order details"}
+                </span>
               </span>
             </button>
 
             {expanded ? (
-              <div className="border-t border-line bg-bg px-5 py-4">
-                <ul className="m-0 grid list-none gap-2 p-0">
-                  {lines.map((line) => (
-                    <li
-                      key={line.id}
-                      className="flex justify-between gap-3 text-[13px]"
-                    >
-                      <span>
-                        {line.quantity} × {line.name}
-                      </span>
-                      <span className="shrink-0 font-semibold">
-                        {formatINR(line.line_total)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+              <div id={panelId} className="border-t border-line bg-surface2 px-5 py-5">
+                {lines.length ? (
+                  <ul className="m-0 grid list-none gap-2 p-0">
+                    {lines.map((line) => (
+                      <li key={line.id} className="flex justify-between gap-3 text-[14px]">
+                        <span className="min-w-0">
+                          {line.quantity} × {line.name}
+                          {line.variant ? (
+                            <span className="text-muted"> · {line.variant}</span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 font-semibold tabular-nums">
+                          {formatINR(line.line_total)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                <OrderTotals order={order} className={lines.length ? "mt-4" : undefined} />
 
                 {order.oversold ? (
-                  <p className="m-0 mt-4 rounded-field border border-accent bg-accent-soft p-3 text-[12px] leading-[1.6]">
-                    One item went out of stock as you paid. Your payment is safe
-                    — the gym will confirm availability before dispatch.
+                  <p className="m-0 mt-4 rounded-[14px] border border-[#F3DDA0] bg-warn-soft p-3.5 text-[13px] leading-[1.6] text-ink">
+                    One item went out of stock as you paid. Your payment is safe:
+                    the gym will confirm availability before dispatch.
                   </p>
                 ) : null}
 
-                {shipment?.tracking_url && shipment.awb ? (
-                  <p className="m-0 mt-4 text-[13px]">
+                {order.fulfilment === "pickup" ? (
+                  order.status === "collected" ? null : (
+                    <p className="m-0 mt-4 text-[13px] leading-[1.6] text-ink">
+                      {order.status === "ready_for_pickup"
+                        ? `Ready to collect at the ${gym ? `${gym} ` : ""}front desk. Quote your order number.`
+                        : `Collect at the ${gym ? `${gym} ` : ""}front desk once it shows Ready for pickup.`}
+                    </p>
+                  )
+                ) : shipment?.tracking_url && shipment.awb ? (
+                  <p className="m-0 mt-4 text-[13px] leading-[1.6]">
                     {shipment.courier ?? "Courier"} · {shipment.awb} ·{" "}
                     <a
                       href={shipment.tracking_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="border-b border-accent"
+                      className="font-semibold text-ink underline underline-offset-2"
                     >
                       Track this parcel
                     </a>
                   </p>
-                ) : order.fulfilment === "courier" ? (
-                  <p className="m-0 mt-4 text-[12px] text-muted">
+                ) : (
+                  <p className="m-0 mt-4 text-[13px] text-muted">
                     Tracking appears here once the parcel is booked with the
                     courier.
                   </p>
-                ) : null}
+                )}
 
                 {order.mgd_invoice_id ? (
-                  <p className="m-0 mt-3 text-[12px] text-muted">
+                  <p className="m-0 mt-3 text-[13px] text-muted [overflow-wrap:anywhere]">
                     GST invoice {order.mgd_invoice_id} was emailed to{" "}
                     {order.customer_email}.
                   </p>
                 ) : null}
               </div>
             ) : null}
-          </div>
+          </li>
         );
       })}
+    </ul>
+  );
+}
+
+/**
+ * Subtotal, any discount or shipping that was stored, and the total charged.
+ * Every figure is a snapshot from the order row — nothing is recomputed.
+ */
+function OrderTotals({ order, className }: { order: ShopOrder; className?: string }) {
+  const rows: Array<{ label: string; value: string }> = [];
+  if (order.subtotal > 0 && order.subtotal !== order.grand_total) {
+    rows.push({ label: "Subtotal", value: formatINR(order.subtotal) });
+  }
+  if (order.discount_total > 0) {
+    rows.push({
+      label: order.promo_code ? `Discount (${order.promo_code})` : "Discount",
+      value: `−${formatINR(order.discount_total)}`,
+    });
+  }
+  if (order.shipping_total > 0) {
+    rows.push({ label: "Shipping", value: formatINR(order.shipping_total) });
+  }
+
+  return (
+    <dl className={cn("m-0 grid gap-1.5 border-t border-line pt-3 text-[14px]", className)}>
+      {rows.map((row) => (
+        <div key={row.label} className="flex justify-between gap-3 text-muted">
+          <dt>{row.label}</dt>
+          <dd className="m-0 tabular-nums">{row.value}</dd>
+        </div>
+      ))}
+      <div className="flex justify-between gap-3 font-bold">
+        <dt>
+          Total <span className="font-normal text-muted">incl. GST</span>
+        </dt>
+        <dd className="m-0 tabular-nums">{formatINR(order.grand_total)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function OrdersSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-card border border-card-line bg-white" aria-busy="true">
+      <p className="sr-only" role="status">
+        Loading your orders…
+      </p>
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-5 last:border-b-0"
+        >
+          <span className="min-w-0 flex-[1_1_200px]">
+            <SkeletonBlock className="h-4 w-36" />
+            <SkeletonBlock className="mt-2 h-3 w-52 max-w-full" />
+          </span>
+          <SkeletonBlock className="h-8 w-28 rounded-pill" />
+          <SkeletonBlock className="ml-auto h-5 w-20" />
+        </div>
+      ))}
     </div>
   );
 }

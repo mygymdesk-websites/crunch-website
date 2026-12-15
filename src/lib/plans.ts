@@ -67,10 +67,16 @@ export function planLabel(plan: MgdPlan): string {
   return plan.name.replace(/^\s*membership\s*[-–—:]\s*/i, "").trim() || plan.name;
 }
 
-/** Price per 30 days, rounded to the rupee. */
+/**
+ * Price per month, rounded to the rupee. Divides by CALENDAR months, as the
+ * boards do (Yearly ₹25,000 → ₹2,083 a month; Half-yearly → ₹3,000), so a
+ * 365-day plan is 12 months, not 12.17.
+ */
 export function perMonth(plan: MgdPlan): number {
   const days = planDays(plan);
-  return days > 0 ? Math.round((plan.price * 30) / days) : plan.price;
+  if (days <= 0) return plan.price;
+  const months = days >= 28 ? Math.max(1, Math.round(days / 30.4375)) : days / 30;
+  return Math.round(plan.price / months);
 }
 
 /** Sessions in a recovery pack ("12 sessions" feature, else the name). */
