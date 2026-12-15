@@ -4,47 +4,50 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * The design's one button shape: a full pill, uppercase verb, .08em tracking.
+ * The V2 button: a full pill, uppercase, .1em tracking, 46 px tall by default.
  *
- * Variants and sizes are transcribed from the export rather than invented —
- * each size below corresponds to a real button in the design.
+ * Transcribed from the token sheet on the client's Overview board:
+ *   primary — Crunch red with INK text and a 3 px ink drop shadow ("JOIN NOW");
+ *   ink     — solid ink, white text ("SAVE MY SPOT");
+ *   outline — white with a 1.5 px ink border ("SEE PLANS");
+ *   onInk   — the outline button inverted, for the ink bands.
+ *
+ * `dark` and `quiet` are kept as aliases so older call sites still compile
+ * while they are moved over.
  */
-
-export type ButtonVariant = "primary" | "outline" | "dark" | "quiet";
+export type ButtonVariant = "primary" | "ink" | "outline" | "onInk" | "dark" | "quiet";
 export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 const BASE =
   "inline-flex items-center justify-center gap-2 rounded-pill font-bold uppercase " +
-  "tracking-[.08em] whitespace-nowrap transition-[filter,transform,border-color,color,background-color] " +
-  "duration-250 ease-out disabled:cursor-not-allowed disabled:opacity-55";
+  "tracking-[.1em] whitespace-nowrap text-center no-underline transition-[filter,transform,box-shadow,background-color,color,border-color] " +
+  "duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  // Accent fill. The primary CTA everywhere: Book Free Trial, Join Now, Pay.
   primary:
-    "bg-accent text-accent-ink border-0 hover:brightness-[1.08] " +
-    "disabled:hover:brightness-100",
-  // Hairline outline that turns accent on hover. Secondary actions.
+    "bg-accent text-accent-ink border-0 shadow-btn hover:brightness-[1.05] hover:-translate-y-px " +
+    "active:translate-y-[2px] active:shadow-none hover:text-accent-ink",
+  ink: "bg-ink text-white border-0 hover:bg-[#26262c] hover:text-white",
   outline:
-    "bg-transparent text-text border border-line hover:border-accent hover:text-accent " +
-    "disabled:hover:border-line disabled:hover:text-text",
-  // Near-black on the accent band, where an accent button would vanish.
-  dark: "bg-[#0B0B0C] text-white border-0 hover:-translate-y-0.5",
-  // Text-weight action inside a card footer.
+    "bg-white text-ink border-[1.5px] border-ink hover:bg-ink hover:text-white",
+  onInk:
+    "bg-transparent text-white border-[1.5px] border-white hover:bg-white hover:text-ink",
+  dark: "bg-ink text-white border-0 hover:bg-[#26262c] hover:text-white",
   quiet:
-    "bg-transparent text-text border border-line hover:bg-accent hover:border-accent hover:text-accent-ink",
+    "bg-white text-ink border-[1.5px] border-ink hover:bg-ink hover:text-white",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  xs: "px-4 py-2 text-[11px]", //  card footer "Book"
-  sm: "px-[26px] py-[13px] text-[12px]", //  modal + inline actions
-  md: "px-5 py-[15px] text-[13px]", //  full-width form submit
-  lg: "px-8 py-4 text-[13px]", //  hero CTAs
+  xs: "min-h-9 px-4 text-[12px]",
+  sm: "min-h-9 px-4 text-[12px]",
+  md: "min-h-[46px] px-6 text-[13px]",
+  lg: "min-h-[52px] px-7 text-[14px]",
 };
 
 interface CommonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Stretch to the container width — the design's full-width form buttons. */
+  /** Stretch to the container width. */
   block?: boolean;
   className?: string;
   children: ReactNode;
@@ -52,6 +55,15 @@ interface CommonProps {
 
 type ButtonProps = CommonProps &
   Omit<ComponentPropsWithoutRef<"button">, "className" | "children">;
+
+export function buttonClass({
+  variant = "primary",
+  size = "md",
+  block = false,
+  className,
+}: Omit<CommonProps, "children">): string {
+  return cn(BASE, VARIANTS[variant], SIZES[size], block && "w-full", className);
+}
 
 export function Button({
   variant = "primary",
@@ -66,12 +78,8 @@ export function Button({
     <button
       type={type}
       className={cn(
-        BASE,
-        VARIANTS[variant],
-        SIZES[size],
-        block && "w-full",
+        buttonClass({ variant, size, block, className }),
         !rest.disabled && "cursor-pointer",
-        className,
       )}
       {...rest}
     >
@@ -83,7 +91,6 @@ export function Button({
 type ButtonLinkProps = CommonProps &
   Omit<ComponentPropsWithoutRef<typeof Link>, "className" | "children">;
 
-/** Same shape, for navigation. Keeps accent ink on hover so fills stay legible. */
 export function ButtonLink({
   variant = "primary",
   size = "md",
@@ -93,19 +100,24 @@ export function ButtonLink({
   ...rest
 }: ButtonLinkProps) {
   return (
-    <Link
-      className={cn(
-        BASE,
-        VARIANTS[variant],
-        SIZES[size],
-        block && "w-full",
-        variant === "primary" && "hover:text-accent-ink",
-        variant === "dark" && "hover:text-white",
-        className,
-      )}
-      {...rest}
-    >
+    <Link className={buttonClass({ variant, size, block, className })} {...rest}>
       {children}
     </Link>
+  );
+}
+
+/** Same look for an external/`tel:`/`wa.me` link, which `next/link` should not wrap. */
+export function ButtonAnchor({
+  variant = "primary",
+  size = "md",
+  block = false,
+  className,
+  children,
+  ...rest
+}: CommonProps & Omit<ComponentPropsWithoutRef<"a">, "className" | "children">) {
+  return (
+    <a className={buttonClass({ variant, size, block, className })} {...rest}>
+      {children}
+    </a>
   );
 }

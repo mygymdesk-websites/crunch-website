@@ -1,0 +1,170 @@
+Crunch Fitness, Vasant Kunj ·
+Open now
+· closes 23:00
++91 75828 50085
+WhatsApp
+CRUNCH.
+CLASSES
+TIMETABLE
+MEMBERSHIPS
+PERSONAL TRAINING
+SHOP
+ABOUT
+CONTACT
+NEW DELHI
+1
+JOIN NOW
+UP NEXT
+HIIT with Rajveer · 19:00 · 10 spots
+•
+Bollywood Dance with Sameer · tomorrow 08:00
+•
+Zumba with Madhura · Thu 19:00
+•
+Quietest today: 12:00–14:00
+Home / Policies / Gym guidelines
+
+1POLICIES
+
+GYM GUIDELINES & ETIQUETTE
+
+Short rules, seriously enforced. They exist so the floor stays usable during the 7 PM rush.
+
+Last updated 01/07/2026 · Applies to both Crunch Fitness gyms
+
+2ALL POLICIES
+
+Refund policy
+Gym guidelines & etiquette
+Terms of use
+Privacy policy
+Personal training terms (new)
+
+ON THIS PAGE
+
+01. Before you train
+02. On the floor
+03. Phones, photos and music
+04. Classes
+05. Conduct
+06. Health and safety
+
+3CONTENT
+
+01 BEFORE YOU TRAIN
+
+Check in at the desk on every visit. Your membership is verified by mobile number or the Member App.
+
+Indoor training shoes only. No open footwear on the floor.
+Carry a towel. It is required on benches and machines.
+Bags and outdoor shoes go in the lockers, not on the floor.
+02 ON THE FLOOR
+
+Share the equipment. During peak hours, work in with whoever is waiting.
+
+Re-rack your plates and dumbbells. Every time.
+Wipe down benches and pads after use.
+Limit rest on a machine to three minutes when someone is waiting.
+Do not drop loaded barbells outside the deadlift platforms.
+03 PHONES, PHOTOS AND MUSIC
+
+Filming your own sets is fine. Filming other people is not.
+
+Ask before recording anything that includes another member.
+Take calls in the lobby, not on the floor.
+Personal music through headphones only. Floor speakers are set by staff.
+04 CLASSES
+
+Doors close on the minute. If you are more than five minutes late, the coach may ask you to join the next session.
+
+Book ahead through the site or the Member App.
+Cancel more than 4 hours ahead if you cannot make it.
+Put class equipment back where you found it.
+05 CONDUCT
+
+Everyone trains here: beginners, competitors, older members, teenagers on a parent membership. Coaching people who did not ask is not welcome. Harassment of any kind ends the membership immediately, without refund.
+
+If something on the floor makes you uncomfortable, tell any staff member or write to hello@crunchfitness.in. Complaints are handled privately.
+06 HEALTH AND SAFETY
+
+Tell us about injuries, pregnancy or medical conditions before your first session so coaches can adjust your programme. Members train at their own risk. Under-16s are not permitted on the weights floor.
+
+Questions about this policy? Write to hello@crunchfitness.in or ask at the front desk.
+CONTACT US
+
+4ALSO READ
+
+REFUND POLICY
+
+Memberships, class bookings and shop orders: when money comes back.
+
+TERMS OF USE
+
+The agreement covering memberships, bookings and this website.
+
+PRIVACY POLICY
+
+What we collect, why, and how to have it deleted.
+
+TRAIN TRANSFORM THRIVE
+COME SAY HI.
+
+First session's on us. Bring shoes, we'll bring the coach.
+
+BOOK FREE TRIAL
+WHATSAPP US
+CRUNCH.
+
+Train. Transform. Thrive.
+An independent Indian gym chain.
+
+IG
+FB
+WA
+
+NEW DELHI
+
+Plot 5, First Floor, Bhawani Kunj,
+Vasant Kunj, New Delhi 110070
++91 75828 50085
+hellovk@crunchfitness.in
+Mon–Sat 05:30–23:00 · Sun 10:00–17:00
+
+GURGAON
+
+SCO 16/17/18, Main Market, Above OM Sweets,
+Sector-31, Gurgaon 122002
++91 124 411 5298
+helloggn@crunchfitness.in
+Mon–Sun 05:30–23:00
+
+COMPANY
+
+About
+Classes
+Memberships
+Shop
+Contact
+
+POLICIES
+
+Refund policy
+Gym guidelines
+PT terms
+Terms of use
+Privacy
+© 2026 Crunch Fitness · GSTIN 07ABCFP2148P1ZV (shown for the selected gym)
+Payments by Razorpay · Shipping by Shiprocket
+
+FOR THE MYGYMDESK WEBSITE TEAM · NOT PART OF THE PAGE
+
+POLICY PAGES · ONE TEMPLATE, SHOWN WITH GYM GUIDELINES
+#	SECTION	WHERE IT COMES FROM IN MYGYMDESK	BEHAVIOUR AND RULES
+1	Title block	Admin rich text per policy: title, intro, last-updated date.	Same template for Refund, Guidelines, Terms, Privacy (+ recommended PT terms). Live breadcrumb reads "/ /policies/guidelines": fix to "Home / Policies / Gym guidelines".
+2	Side nav	Static list of policy URLs + "On this page" built from the H2s.	Sticky on desktop is fine, but on the live PDF the site header prints in the middle of the page: make the header static in print CSS. Stacks above content on mobile.
+3	Content	Admin rich text. Copy kept from the live page.	Numbered H2 sections get anchor ids for deep links (e.g. Checkout links to #s4 Classes).
+4	Also read	The other policy pages.	Excludes the current page.
+Wording to check against the Dec 2022 policy manual: the site says under-16s are not allowed on the weights floor, the manual says under-16s must come with an adult. The site allows filming your own sets, the manual bans photography on the floor. The site says 4 h class cancellation; PT stays 24 h.
+The PT terms in the policy manual are not on the site yet; recommended as a fifth policy page.
+Live Refund, Terms and Privacy pages received. Their content conflicts with the policy manual on refunds, PT, freezing, GST and returns: see "Rules that disagree" on the Overview board. Terms shows a different GSTIN (07AABCU9603R1ZX) from the footer.
+Live Refund Policy intro text overlaps the gym name in the PDF ("What we Fitness, refund, Vasant…"): the gym-name element is positioned over the intro. Check z-index / absolute positioning of that label.

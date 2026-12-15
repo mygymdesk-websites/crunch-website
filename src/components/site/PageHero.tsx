@@ -1,57 +1,66 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Container, Eyebrow, Heading } from "@/components/ui/Primitives";
+import { Breadcrumbs, Container, Eyebrow, GhostText, Heading } from "@/components/ui/Primitives";
 
 /**
- * The banner every inner page opens with: breadcrumb, boxed eyebrow, display
- * H1, muted intro. Sits on a surface band with a hairline bottom border.
+ * The V2 inner-page intro: real breadcrumbs ("Home / Memberships", never
+ * "/ /about"), red eyebrow, 72 px display H1, muted lead. White ground, no
+ * band — the boards open straight onto the page.
+ *
+ * `crumbs` lists everything after "Home"; the last item is the current page.
+ * `ghost` sets an outlined word behind the title (Classes: "MOVE").
  */
 export function PageHero({
   eyebrow,
   title,
   intro,
+  crumbs,
   breadcrumb,
   meta,
-  headingWidth = "20ch",
+  ghost,
+  children,
+  headingWidth,
   size = "page",
 }: {
-  eyebrow: string;
+  eyebrow?: ReactNode;
   title: ReactNode;
   intro?: ReactNode;
-  /** Trailing path shown after the "/" home link, e.g. "/classes". */
-  breadcrumb: string;
-  /** Small line under the intro — "Last updated …", etc. */
+  crumbs?: Array<{ label: string; href?: string }>;
+  /** @deprecated V1 prop: a single trailing label. Prefer `crumbs`. */
+  breadcrumb?: string;
   meta?: ReactNode;
+  ghost?: string;
+  /** Extra content under the lead (buttons, chips). */
+  children?: ReactNode;
   headingWidth?: string;
-  size?: "page" | "section";
+  size?: "page" | "section" | "hero";
 }) {
-  return (
-    <section className="border-b border-line bg-surface">
-      <Container className="pt-5 text-[12px] text-muted">
-        <nav aria-label="Breadcrumb">
-          <Link href="/" className="text-muted">
-            /
-          </Link>{" "}
-          <span className="text-text">{breadcrumb}</span>
-        </nav>
-      </Container>
+  const trail =
+    crumbs ??
+    (breadcrumb
+      ? [{ label: breadcrumb.replace(/^\/+/, "").replace(/(^|[-/])\w/g, (m) => m.toUpperCase()).replace(/[-/]/g, " ") }]
+      : []);
 
-      <Container className="animate-[fadeUp_.7s_both] pb-[52px] pt-10">
-        <Eyebrow boxed className="mb-4">
-          {eyebrow}
-        </Eyebrow>
-        <Heading as="h1" size={size} className="mb-4" style={{ maxWidth: headingWidth }}>
+  return (
+    <section className="relative overflow-hidden bg-white">
+      {ghost ? (
+        <GhostText className="right-[-40px] top-2.5 text-[clamp(110px,16vw,200px)]">{ghost}</GhostText>
+      ) : null}
+      {trail.length ? (
+        <Container className="relative pt-6">
+          <Breadcrumbs items={trail} />
+        </Container>
+      ) : null}
+      <Container className="relative pb-8 pt-10">
+        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
+        <Heading as="h1" size={size} style={headingWidth ? { maxWidth: headingWidth } : undefined}>
           {title}
         </Heading>
         {intro ? (
-          <p className="m-0 max-w-[58ch] text-[clamp(14px,1.7vw,17px)] leading-[1.6] text-muted">
-            {intro}
-          </p>
+          <p className="m-0 mt-3.5 max-w-[680px] text-[17px] leading-[1.55] text-muted">{intro}</p>
         ) : null}
-        {meta ? (
-          <p className="m-0 mt-3 text-[12px] text-muted">{meta}</p>
-        ) : null}
+        {meta ? <p className="m-0 mt-3 text-[13px] text-muted">{meta}</p> : null}
+        {children ? <div className="mt-6">{children}</div> : null}
       </Container>
     </section>
   );

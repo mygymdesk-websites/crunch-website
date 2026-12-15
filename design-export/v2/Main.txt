@@ -1,0 +1,195 @@
+HANDOFF FOR THE MYGYMDESK WEBSITE TEAM · CRUNCH.MYGYMDESK.COM · V2, READY FOR BUILD · 13 DEC 2026
+
+CRUNCH FITNESS
+WEBSITE TEMPLATES
+
+Every public page of the site as a template, with the MyGymDesk data each section reads or writes. Blue numbered pins on each page match the notes at the bottom of that page. Prices, classes and coaches shown are real MyGymDesk data from 13 Dec 2026; on the site they must be read live, never typed in.
+
+HOW TO READ THIS FILE
+Start here: sitemap, styles, rules.
+Each page board = one template. Desktop 1440 px; every page must also work at 390 px (see board 17).
+Blue pins match the table at the bottom of each board.
+Text in [BRACKETS] or marked CONFIRM is still being decided by Crunch. Build the slot; the copy will follow.
+The plan quiz on board 06 works in Play mode.
+BUILD ORDER
+Fix list below (test items, empty sections, broken copy).
+Look and content pages: header, footer, Home, Branch, Classes, Timetable (read only), Memberships, PT, About, Contact, Policies.
+Forms to leads: free trial, call-back, PT consult, contact.
+Online booking + payments (your Phase 3): checkout flow, Razorpay, member account.
+Shop: product, cart, Shiprocket.
+IMAGE ASSETS
+Branch card	1600×1000, "Pin code" B · VK on black, Gurgaon on white
+Branch hero	2400×1350, same style
+Homepage hero	2000×1500, centre safe for the arch crop
+About hero	2000×1500
+Coach photo	1200×1500 portrait (4:5)
+Class photo	1200×800 per class type
+
+Files are with Crunch (branch-images/alternatives, the B set). Upload in Admin › Site settings › Photography.
+
+SITEMAP
+
+PAGES IN THIS FILE
+01
+HOME
+Branch picker, today's classes, plans, shop teaser, lead form
+02
+BRANCH PAGE
+/vasant-kunj and /gurgaon from one template
+03
+CLASSES
+Class types for the selected gym
+04
+TIMETABLE
+Week view of sessions with live spots
+05
+CHECKOUT FLOW
+OTP sign-in → review → Razorpay → confirmed
+06
+MEMBERSHIPS
+Plans, compare table, add-ons
+07
+PERSONAL TRAINING
+PT levels, packages, consult request
+08
+FREE TRIAL
+Trial booking → GymDesk lead
+09
+SHOP
+Products with branch stock
+10
+PRODUCT
+Variants, stock, pickup or delivery
+11
+CART
+Cart and shop checkout
+12
+ABOUT
+Story, coaches, both gyms
+13
+CONTACT
+Per-gym contact, hours, map, enquiry
+14
+MEMBER ACCOUNT
+Plan, bookings, PT, dues, invoices
+15
+POLICY PAGES
+One template for all policy pages
+16
+STATES
+404, empty, error, loading, success
+17
+MOBILE HOME
+390 px layout and mobile nav
+
+DESIGN TOKENS
+
+COLOUR, TYPE, COMPONENTS
+Ground
+#FFFFFF · white
+Ink
+#101013 · text, dark bands
+Crunch red
+#FF3D14 · buttons, accents (ink text on it)
+Red text
+#D42E0C · red text on white (passes AA)
+Muted
+#5B5B66 · secondary text
+Line
+#E2E2E6 · borders
+Panel
+#F6F6F8 · soft panels
+
+TYPE
+
+OSWALD 700
+Display 64–96 · H2 40 · H3 22 · uppercase · tracking 0.01em
+Archivo 400 / 600 / 700
+Body 15–18 · labels 12 uppercase, tracking 0.1em
+
+Tagline: Train. Transform. Thrive.
+
+COMPONENTS
+
+JOIN NOW
+BOOK FREE TRIAL
+BOOK
+ALL
+HIIT
+YOGA
+4 SPOTS LEFT
+FULL · WAITLIST
+PHONE
+
+Radius: cards 14 px, inputs 10 px, buttons pill. Touch targets 44 px minimum. Container 1240 px, 32 px side padding.
+
+GLOBAL RULES
+
+HOW EVERY PAGE BEHAVES
+SELECTED GYM
+
+The header pill sets the gym. Store it in a cookie and in the URL (?gym=vasant-kunj). Classes, timetable, plans, shop stock, contact and footer all follow it. First visit with no choice: ask once in the header, default to New Delhi.
+
+LIVE DATA
+
+Never hard-code prices, plans, classes or stock. Read from MyGymDesk filtered by the gym's branch UUID. Cache 60 s for sessions and stock, 10 min for plans and catalogue.
+
+SIGN-IN
+
+Members sign in with phone + OTP, matched to their MyGymDesk member record. Guests can buy a plan; the member record is created at payment. Show "Get the CrunchX app" where the app does it better.
+
+MONEY
+
+Show prices with "+ GST" or "incl. GST" consistently (pick one site-wide). Razorpay takes payment; only show success after the webhook confirms and MyGymDesk records it. GST invoice emailed.
+
+FIX LIST
+
+FOUND ON THE LIVE SITE TODAY
+From the homepage and admin PDFs
+Test items are live: class "ZZ TEST — Strength Basics" at ₹5 and product brand "ZZ Nutrition". Hide anything flagged test in GymDesk (or prefixed ZZ) on the public site.
+Memberships section shows only the free Sauna/Steam packs, and their missing price renders "Contact us" as the big price. The real 1/3/6/12-month plans should lead.
+Three of four coaches have no photo, and all class cards show the striped placeholder.
+"Our numbers" section renders with no numbers. Hide the block until real figures exist.
+"Your first session is on us" band looks greyed out, as if disabled.
+Hero widgets ("142 bpm", "76% session goal") are decorative fake data. Replace with real live status: open now, next class, spots left.
+Vasant Kunj one-line hours in admin read 05:30 – 11:00 (should be 23:00), and Sunday hours (10:00–17:00) are not shown in the footer.
+Memberships page (/packages) leads with four "FREE" sauna/steam packs that have no price, so "Contact us" shows as the price. Real plans follow in random order, the half-yearly plan is spelt "HALY-YEARLY", and weekly/fortnight passes sit under the "Personal training packages" heading (no PT packages are listed at all).
+Shop has a single product, the test item from "ZZ Nutrition".
+Terms of Use shows GSTIN 07AABCU9603R1ZX, the footer shows 07ABCFP2148P1ZV. Only one can be right for Vasant Kunj.
+Terms of Use says "keep your password to yourself", but sign-in is by phone OTP. Privacy Policy promises a "Profile → Notifications" switch in My Account that does not exist yet.
+Breadcrumbs read "/ /about", "/ /contact" etc. on every page, and the desktop header shows no navigation links.
+Gurgaon transit note is garbled ("3 min from2 mins from Main Highway"), and its phone shows as "+91 12441 15298" (should be +91 124 411 5298).
+
+FOR CRUNCH TO DECIDE
+
+RULES THAT DISAGREE
+Live site vs. the Dec 2022 policy manual
+TOPIC	WHAT THE SOURCES SAY	TEMPLATES FOR NOW
+GST	Live Terms and FAQ say prices include GST. Policy manual says GST extra.	Templates show incl. GST.
+Refunds	Live Refund Policy offers a full refund within 7 days, pro-rata refunds on Quarterly/Annual (less ₹500), and pro-rata PT refunds. Policy manual: no refunds under any circumstances.	Highest risk: the live page is a public promise.
+Freezing	Plan cards: Quarterly not freezable, Half-yearly once for 15 days, Yearly twice up to 30 days. Live FAQ and Refund Policy: Quarterly 7 days, Annual 30 days.	Templates follow the plan cards.
+Both gyms	Live FAQ: Annual members can use both gyms, other plans are tied to one.	Templates follow the FAQ, marked to confirm.
+Class cancellation	Live: more than 4 hours ahead (Guidelines, Contact, Refund).	Templates use 4 h.
+PT rules	Manual: 12 sessions valid 30 days (up to 36 in 75 days), cancel 24 h ahead, no refunds. Live: blocks valid six months, cancel 12 h ahead, pro-rata refunds.	Templates show the manual values, marked to confirm.
+Plan start	Live: "starts the day you first check in" and "valid from activation".	Pick one wording.
+Shop returns	Live: 7 days unopened, apparel exchange 7 days. Manual: 15 days.	
+Under-16s / filming	Live: under-16s not allowed on the weights floor; filming own sets allowed. Manual: under-16s with an adult; no photography on the floor.	
+Group classes	Confirmed by Crunch: every plan includes group classes. Live Refund Policy and timetable banner still say only Quarterly/Annual.	Fix the live copy.
+
+FOR THE MYGYMDESK WEBSITE TEAM
+
+MYGYMDESK INTEGRATION MAP
+DATA	SOURCE	USED ON	FIELDS AND RULES
+Gym (branch)	Admin › Site settings, keyed by MyGymDesk branch UUID	Header pill, footer, contact, branch page, every filter	Admin record holds display fields; UUID filters GymDesk data
+Membership plans	GymDesk plans for the branch	Home, Memberships, Checkout, Account	Price, duration, GST, inclusions, "sell online" flag
+Class types	GymDesk class catalogue	Classes, Home strip	Name, category, level, length, price, photo
+Class sessions	GymDesk schedule (up to 14 days)	Timetable, Branch, Home	Start, coach, capacity, booked, waitlist; refresh ≤ 60 s
+Bookings	GymDesk booking (member + session)	Checkout, Account	Book, cancel (classes 4 h, PT 24 h), waitlist
+PT packages	GymDesk PT packages / trainers	Personal training, Account	Level, sessions, validity, price, sessions left
+Products + stock	GymDesk stock per branch	Shop, Product, Cart	Hide stock 0 for pickup; MRP vs price
+Leads	GymDesk add lead (source = Website)	Free trial, appointment, PT consult, contact	Name, phone, email, branch, interest, preferred time
+Members	GymDesk member by phone (OTP)	Account, Checkout	Plan, end date, frozen, dues, visits
+Payments + invoices	Razorpay → recorded in GymDesk	Checkout, Cart, Account	GST invoice emailed; webhook confirms before success screen
+Coaches	Admin › Content (published only)	Home, About, Branch, PT	Photo, role, gym; unpublished never shows
+
+Endpoint names are not shown here on purpose: confirm them against the MyGymDesk Website API. The admin already stores each gym's branch UUID ("from a locationId in an unfiltered Website API response"), which is the filter for classes, plans and stock.

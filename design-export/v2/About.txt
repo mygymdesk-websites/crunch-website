@@ -1,0 +1,159 @@
+Crunch Fitness, Vasant Kunj ·
+Open now
+· closes 23:00
++91 75828 50085
+WhatsApp
+CRUNCH.
+CLASSES
+TIMETABLE
+MEMBERSHIPS
+PERSONAL TRAINING
+SHOP
+ABOUT
+CONTACT
+NEW DELHI
+1
+JOIN NOW
+UP NEXT
+HIIT with Rajveer · 19:00 · 10 spots
+•
+Bollywood Dance with Sameer · tomorrow 08:00
+•
+Zumba with Madhura · Thu 19:00
+•
+Quietest today: 12:00–14:00
+Home / About
+
+1ABOUT US
+
+A NEIGHBOURHOOD GYM THAT GREW UP
+
+Crunch Fitness started with one floor in New Delhi and grew into two gyms. Same principle throughout: the person on the floor matters more than the equipment on it.
+
+ABOUT PAGE HERO (ADMIN › CONTENT)
+
+2OUR STORY
+
+BUILT BY PEOPLE WHO TRAIN HERE
+
+Both gyms are owner-run. The people who decide which rack to buy are the same people using it at 6 AM. That is why the plates are calibrated, the cables get serviced monthly, and nobody is paid a commission to sell you a package you did not ask for.
+
+We train students, shift workers, parents, competing lifters and people walking into a gym for the first time in their lives. The programme changes. The standard does not.
+
+01
+COACHING FIRST
+
+Form checks are free and unlimited, at every membership level.
+
+02
+HONEST PRICING
+
+One price list, GST invoice on every payment, no joining fee.
+
+03
+EVERYONE GETS A LANE
+
+Beginners are not sent to the corner. Serious lifters are not slowed down.
+
+3THE TEAM
+
+COACHES ON THE FLOOR
+ALL
+NEW DELHI
+GURGAON
+
+Certified, full-time, and on shift — not commission staff passing through.
+
+Coach photo
+RAJ KAPOOR
+Fitness Trainer
+NEW DELHI
+Coach photo
+RITU BANSIWAL
+Physiotherapist
+NEW DELHI
+Coach photo
+SUMIT
+Fitness Trainer
+NEW DELHI
+Coach photo
+TANU KEN
+Fitness Trainer
+NEW DELHI
+
+4OUR GYMS
+
+TWO FLOORS, ONE STANDARD
+VASANT KUNJ, NEW DELHI
+
+Bhawani Kunj · Mon–Sat 05:30–23:00 · Sun 10:00–17:00
+
+SECTOR-31, GURGAON
+
+Main Market · 05:30–23:00
+
+5COME SEE THE FLOOR BEFORE YOU PAY FOR IT.
+
+One free trial per person, at either gym. No card needed.
+
+BOOK FREE TRIAL
+TRAIN TRANSFORM THRIVE
+COME SAY HI.
+
+First session's on us. Bring shoes, we'll bring the coach.
+
+BOOK FREE TRIAL
+WHATSAPP US
+CRUNCH.
+
+Train. Transform. Thrive.
+An independent Indian gym chain.
+
+IG
+FB
+WA
+
+NEW DELHI
+
+Plot 5, First Floor, Bhawani Kunj,
+Vasant Kunj, New Delhi 110070
++91 75828 50085
+hellovk@crunchfitness.in
+Mon–Sat 05:30–23:00 · Sun 10:00–17:00
+
+GURGAON
+
+SCO 16/17/18, Main Market, Above OM Sweets,
+Sector-31, Gurgaon 122002
++91 124 411 5298
+helloggn@crunchfitness.in
+Mon–Sun 05:30–23:00
+
+COMPANY
+
+About
+Classes
+Memberships
+Shop
+Contact
+
+POLICIES
+
+Refund policy
+Gym guidelines
+PT terms
+Terms of use
+Privacy
+© 2026 Crunch Fitness · GSTIN 07ABCFP2148P1ZV (shown for the selected gym)
+Payments by Razorpay · Shipping by Shiprocket
+
+FOR THE MYGYMDESK WEBSITE TEAM · NOT PART OF THE PAGE
+
+ABOUT
+#	SECTION	WHERE IT COMES FROM IN MYGYMDESK	BEHAVIOUR AND RULES
+1	Hero	Admin › Content › About page hero. Copy as on live site.	Empty image → striped placeholder (existing). Live site: breadcrumb renders "/ /about"; should be "Home / About".
+2	Story + principles	Static, admin editable. Copy kept from the live page.	Live site shows this in a plain white block; template puts it on the ink band for contrast with the hero.
+3	Coaches	Admin › Content coaches (published). New: gym filter chips, role line under name.	Live About cards show only the gym, not the role (Physiotherapist etc.); add it. Two of four still have no photo. Recommend portrait 4:5, 1200×1500.
+4	Gyms	Site settings: name, card photo, hours.	New block, not on live page. Links to /vasant-kunj and /gurgaon.
+5	Free trial band	Links to Free trial page.	Live "Book free trial" button looks disabled (pale grey text, no fill). Use the solid ink button.
+Live header at desktop shows no navigation links, only back, cart and theme buttons. The template header with full nav applies to every page.

@@ -38,7 +38,7 @@ export default function NotFound() {
           Try one of these
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2.5 text-[14px] font-semibold">
-          {NAV_LINKS.filter((link) => link.href !== "/").map((link) => (
+          {NAV_LINKS.map((link) => (
             <Link key={link.href} href={link.href}>
               {link.label}
             </Link>

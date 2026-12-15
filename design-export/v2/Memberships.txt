@@ -1,0 +1,223 @@
+Crunch Fitness, Vasant Kunj ·
+Open now
+· closes 23:00
++91 75828 50085
+WhatsApp
+CRUNCH.
+CLASSES
+TIMETABLE
+MEMBERSHIPS
+PERSONAL TRAINING
+SHOP
+ABOUT
+CONTACT
+NEW DELHI
+1
+JOIN NOW
+UP NEXT
+HIIT with Rajveer · 19:00 · 10 spots
+•
+Bollywood Dance with Sameer · tomorrow 08:00
+•
+Zumba with Madhura · Thu 19:00
+•
+Quietest today: 12:00–14:00
+Home / Memberships
+
+MEMBERSHIPS · NEW DELHI
+
+ONE PRICE LIST.
+NO JOINING FEE.
+
+Every plan covers the full floor and group classes. Pay by UPI, card or netbanking through Razorpay. The GST invoice is emailed the same minute.
+
+030-SECOND QUIZ
+
+WHICH PLAN FITS YOU?
+
+Three taps. No email needed. Try it in Play mode.
+
+1. How often will you train?
+1–2 TIMES A WEEK
+3–4 TIMES
+5+ TIMES
+2. How long are you in for?
+JUST TRYING
+A FEW MONTHS
+I AM COMMITTED
+3. Anything you would love?
+CLASSES
+A COACH
+STEAM & SAUNA
+YOUR MATCH
+QUARTERLY
+₹12,000 · ₹4,000 A MONTH
+
+Our most popular plan. Long enough to see real change, with diet consults and physio thrown in.
+
+You picked classes: every plan includes all group classes. Dance, HIIT, Yoga and Zumba this week.
+START WITH
+QUARTERLY
+Or try a free session first
+
+1MEMBERSHIPS
+
+Prices shown for New Delhi
+
+MONTHLY
+
+₹4,500
+incl. GST · 30 days · ₹4,500/month
+CHOOSE MONTHLY
+
+QUARTERLY
+
+₹12,000
+incl. GST · 90 days · ₹4,000/month
+CHOOSE QUARTERLY
+
+HALF-YEARLY
+
+₹18,000
+incl. GST · 180 days · ₹3,000/month
+CHOOSE HALF-YEARLY
+BEST VALUE
+
+YEARLY
+
+₹25,000
+incl. GST · 365 days · ₹2,083/month
+CHOOSE YEARLY
+
+GST invoice emailed after purchase · Renew from the Member App in two taps
+
+2SHORT PASSES
+
+JUST VISITING?
+Day pass
+₹500
+
+One visit · gym, classes, lockers, parking, diet consult
+
+BUY
+Weekly
+₹2,000
+
+7 days · gym, classes, lockers, parking, diet consult
+
+BUY
+Fortnight
+₹3,000
+
+15 days · gym, classes, lockers, parking, diet consult
+
+BUY
+
+3COMPARE
+
+WHAT EACH OPTION INCLUDES
+INCLUDED	DAY ₹500	WEEKLY ₹2,000	15 DAYS ₹3,000	MONTHLY	QUARTERLY	HALF-YEARLY	YEARLY
+Gym access, lockers, parking							
+Group classes							
+Diet consultation							
+Steam & sauna, once a week	—	—					
+BCA test + workout card	—	—					
+Two free PT sessions	—	—					
+Physiotherapy	—	—					
+Freeze	—	—	—	—	—	1× 15 days	2× up to 30 days
+Transfer to a non-member	—	—	—	—	—	—	₹2,000
+Use both gyms	—	—	—	—	—	—	[CONFIRM]
+
+4RECOVERY ADD-ONS
+
+SAUNA & STEAM PACKS
+
+Ease soreness and unwind after training. One session per visit. Unused sessions expire at the end of validity. Not advised with medical conditions or in pregnancy.
+
+1 session	Valid 7 days	₹1,000	BUY
+4 sessions	Valid 30 days	₹4,000	BUY
+12 sessions	Valid 90 days	₹12,000	BUY
+24 sessions	Valid 180 days	₹24,000	BUY
+48 sessions	Valid 365 days	₹48,000	BUY
+
+5PERSONAL TRAINING
+
+ONE-TO-ONE COACHING, ON TOP OF YOUR PLAN.
+
+Coach assigned after a fitness assessment. Sessions are 60 minutes.
+
+SEE PT PACKAGES
+
+6RENEWALS
+
+RENEWING TAKES TWO TAPS
+
+We send a WhatsApp reminder seven days before your plan ends, with a payment link. Renew before it lapses and you keep your rate for another term, even if prices have gone up.
+
+Is there a joining fee?
+Can I use both gyms?
+Can I pause my plan?
+When does my plan start?
+Do you take UPI?
+TRAIN TRANSFORM THRIVE
+COME SAY HI.
+
+First session's on us. Bring shoes, we'll bring the coach.
+
+BOOK FREE TRIAL
+WHATSAPP US
+CRUNCH.
+
+Train. Transform. Thrive.
+An independent Indian gym chain.
+
+IG
+FB
+WA
+
+NEW DELHI
+
+Plot 5, First Floor, Bhawani Kunj,
+Vasant Kunj, New Delhi 110070
++91 75828 50085
+hellovk@crunchfitness.in
+Mon–Sat 05:30–23:00 · Sun 10:00–17:00
+
+GURGAON
+
+SCO 16/17/18, Main Market, Above OM Sweets,
+Sector-31, Gurgaon 122002
++91 124 411 5298
+helloggn@crunchfitness.in
+Mon–Sun 05:30–23:00
+
+COMPANY
+
+About
+Classes
+Memberships
+Shop
+Contact
+
+POLICIES
+
+Refund policy
+Gym guidelines
+PT terms
+Terms of use
+Privacy
+© 2026 Crunch Fitness · GSTIN 07ABCFP2148P1ZV (shown for the selected gym)
+Payments by Razorpay · Shipping by Shiprocket
+
+FOR THE MYGYMDESK WEBSITE TEAM · NOT PART OF THE PAGE
+
+MEMBERSHIPS · BUILT FROM THE LIVE /PACKAGES PAGE
+#	SECTION	WHERE IT COMES FROM IN MYGYMDESK	BEHAVIOUR AND RULES
+0	Plan quiz	Plans marked for online sale; rules below are editable in admin.	Rules: just trying → Monthly (or Day pass if 1–2× a week); a few months → Quarterly; committed → Yearly if 5+× a week, else Half-yearly. "Coach" adds a PT nudge, "Steam" mentions the sauna packs. No data stored; log the result as an analytics event. Interactive in Play mode on this board.
+1	Memberships	GymDesk plans for branch, sell-online = true, type = membership, duration ≥ 30 days. Live: Monthly 4,500, Quarterly 12,000, Half-yearly 18,000, Yearly 25,000.	Sort by duration. Live page mixes these with sauna packs in random order, and spells "HALY-YEARLY": fix the plan name in GymDesk. Per-month price computed.
+2	Short passes	GymDesk plans under 30 days: Day 500, Weekly 2,000, Fortnight 3,000.	Live page shows Weekly, Fortnight and the 1-session sauna pack under the "Personal training packages" heading, so the PT section actually lists no PT. Group by plan type, not by position.
+3	Compare	Plan inclusions. Live cards list them as text lines (Gym access, Locker, Group classes, Diet consultation, Parking, Steam & sauna once a week, BCA, Workout card, 2 free PT, Physiotherapy).	Build the table from those inclusion lines, normalised (live spellings differ: "Steam & Sauna- Once in a Week" vs "Once in a week").
+4	Sauna/steam packs	GymDesk packs: 1 = 1,000 (7 d), 4 = 4,000 (30 d), 12 = 12,000 (90 d), 24 = 24,000 (180 d), 48 = 48,000 (365 d).	Show as a compact table. Live labels them "per month / per quarter / per year", which reads like a subscription: show validity instead. Hide the "FREE" packs that have no price: they show "Contact us" as the price and lead the page.
+5	PT teaser	Links to Personal training page.	PT packages are not on the live site at all yet.
+6	Renewals + FAQ	Static, admin editable. Copy from live page.	Every [CONFIRM] in the FAQ is a place where the live site contradicts itself or the policy manual. See the Decisions list on the Overview board.
+All prices shown as GST-inclusive to match the live Terms and FAQ. The Dec 2022 policy manual says GST extra: confirm which is true now.

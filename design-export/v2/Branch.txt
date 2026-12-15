@@ -1,0 +1,206 @@
+Crunch Fitness, Vasant Kunj ·
+Open now
+· closes 23:00
++91 75828 50085
+WhatsApp
+CRUNCH.
+CLASSES
+TIMETABLE
+MEMBERSHIPS
+PERSONAL TRAINING
+SHOP
+ABOUT
+CONTACT
+NEW DELHI
+1
+JOIN NOW
+UP NEXT
+HIIT with Rajveer · 19:00 · 10 spots
+•
+Bollywood Dance with Sameer · tomorrow 08:00
+•
+Zumba with Madhura · Thu 19:00
+•
+Quietest today: 12:00–14:00
+1
+
+CRUNCH FITNESS · /VASANT-KUNJ
+
+VASANT KUNJ, NEW DELHI
+
+Plot 5, First Floor, Bhawani Kunj, Vasant Kunj, New Delhi 110070 · Open now · till 23:00
+
+JOIN THIS GYM
+TRY IT FREE
+
+GURGAON USES THE SAME TEMPLATE WITH ITS OWN HERO
+
+2HOURS
+
+Monday – Saturday	05:30 – 23:00
+Sunday	10:00 – 17:00
+Holi, Diwali	Closed
+
+CONTACT
+
++91 75828 50085
+WhatsApp +91 75838 50085
+hellovk@crunchfitness.in
+CALL
+WHATSAPP
+
+GETTING HERE
+
+2 min from ILBS Hospital · Parking on site
+
+GET DIRECTIONS
+
+3ON THE FLOOR
+
+WHAT'S AT THIS GYM
+Free weights floor
+Strength machines
+Cardio room
+Group studio
+Sauna & steam
+Lockers (day use)
+BCA body scan
+Parking on site
+
+4THIS WEEK
+
+CLASSES AT VASANT KUNJ
+FULL TIMETABLE →
+TODAY
+TUE 15
+WED 16
+THU 17
+FRI 18
+SAT 19
+06:30
+60 min
+Power Yoga
+with Ritu B. · Studio 1 · ₹500 or 1 credit
+8 SPOTS
+BOOK
+07:30
+60 min
+HIIT
+with Raj K. · Studio 1 · ₹500 or 1 credit
+ONLY 2 LEFT
+BOOK
+18:00
+60 min
+Bollywood Dance
+with Tanu K. · Studio 1 · ₹500 or 1 credit
+FULL · 3 WAITING
+JOIN WAITLIST
+
+5MEMBERSHIPS
+
+PLANS AT THIS GYM
+COMPARE PLANS →
+
+MONTHLY
+
+₹4,500
+incl. GST
+CHOOSE
+
+QUARTERLY
+
+₹12,000
+incl. GST
+CHOOSE
+
+HALF-YEARLY
+
+₹18,000
+incl. GST
+CHOOSE
+
+YEARLY
+
+₹25,000
+incl. GST
+CHOOSE
+
+6FIND US
+
+GOOGLE MAPS EMBED
+
+7COACHES HERE
+
+Raj Kapoor
+Fitness Trainer
+Ritu Bansiwal
+Physiotherapist
+Sumit
+Fitness Trainer
+Tanu Ken
+Fitness Trainer
+
+Closed on Holi and Diwali. GSTIN 07ABCFP2148P1ZV.
+
+TRAIN TRANSFORM THRIVE
+COME SAY HI.
+
+First session's on us. Bring shoes, we'll bring the coach.
+
+BOOK FREE TRIAL
+WHATSAPP US
+CRUNCH.
+
+Train. Transform. Thrive.
+An independent Indian gym chain.
+
+IG
+FB
+WA
+
+NEW DELHI
+
+Plot 5, First Floor, Bhawani Kunj,
+Vasant Kunj, New Delhi 110070
++91 75828 50085
+hellovk@crunchfitness.in
+Mon–Sat 05:30–23:00 · Sun 10:00–17:00
+
+GURGAON
+
+SCO 16/17/18, Main Market, Above OM Sweets,
+Sector-31, Gurgaon 122002
++91 124 411 5298
+helloggn@crunchfitness.in
+Mon–Sun 05:30–23:00
+
+COMPANY
+
+About
+Classes
+Memberships
+Shop
+Contact
+
+POLICIES
+
+Refund policy
+Gym guidelines
+PT terms
+Terms of use
+Privacy
+© 2026 Crunch Fitness · GSTIN 07ABCFP2148P1ZV (shown for the selected gym)
+Payments by Razorpay · Shipping by Shiprocket
+
+FOR THE MYGYMDESK WEBSITE TEAM · NOT PART OF THE PAGE
+
+BRANCH PAGE · /VASANT-KUNJ AND /GURGAON
+#	SECTION	WHERE IT COMES FROM IN MYGYMDESK	BEHAVIOUR AND RULES
+1	Hero	Site settings › Photography › Branch hero (chosen design: "Pin code" B, Vasant Kunj on black, Gurgaon on white, 2400×1350). Name, address and open status in the card below it.	The hero image already carries the gym name and PIN, so no text goes on top of it. Show it uncropped at 16:9 (max 620 px tall), then the info card overlapping its bottom edge. Inactive gym → 404.
+2	Hours + contact	Site settings: per-day breakdown, closure note, phone (E.164), WhatsApp number/link, email.	Format phone for display (+91 75828 50085). WhatsApp link: field, else wa.me from number. Call/WhatsApp are tel: / wa.me links.
+3	Amenities	New admin field (list) per gym. Not in GymDesk.	Ask devs to add a simple "amenities" list to Site settings. Hide block if empty.
+4	Classes this week	GymDesk sessions for this branch UUID, 7 days.	Same row component as Timetable. Day chips scroll on mobile.
+5	Plans	GymDesk plans for this branch UUID.	Choosing a plan here also sets this gym as selected.
+6	Map	Site settings: Google Maps embed + directions link.	Blank embed → placeholder with directions button. Lazy-load the iframe.
+7	Coaches	Admin › Content coaches where gym = this branch.	Hide if none published.
+SEO: title "Crunch Fitness Vasant Kunj – Gym in New Delhi", LocalBusiness schema (address, geo, hours, phone) per gym.

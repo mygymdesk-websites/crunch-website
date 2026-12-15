@@ -1,0 +1,173 @@
+Crunch Fitness, Vasant Kunj ·
+Open now
+· closes 23:00
++91 75828 50085
+WhatsApp
+CRUNCH.
+CLASSES
+TIMETABLE
+MEMBERSHIPS
+PERSONAL TRAINING
+SHOP
+ABOUT
+CONTACT
+NEW DELHI
+1
+JOIN NOW
+UP NEXT
+HIIT with Rajveer · 19:00 · 10 spots
+•
+Bollywood Dance with Sameer · tomorrow 08:00
+•
+Zumba with Madhura · Thu 19:00
+•
+Quietest today: 12:00–14:00
+MOVE
+
+GROUP CLASSES · NEW DELHI
+
+COACHED CLASSES.
+PICK YOUR HOUR.
+
+Every class has a real coach and starts on the minute. Included in every membership. Not a member yet? Drop in for ₹500.
+
+1
+ALL
+DANCE
+HIIT
+YOGA
+ZUMBA
+Feeling
+CHILL
+SWEATY
+
+24 CLASS TYPES AT NEW DELHI
+
+DANCE
+DANCE
+Class photo
+BOLLYWOOD DANCE
+
+For anyone who sings in the shower. Big songs, simple steps, lots of sweat.
+
+Sweat
+Level
+Beginners welcome
+Length
+60 min
+Coach Sameer Kumar
+When Tue + Thu 08:00
+SEE TIMES
+BOOK THE NEXT ONE
+HIIT
+HIIT
+Class photo
+HIIT
+
+Short, sharp intervals with breathers in between. Scale every move to you.
+
+Sweat
+Level
+Some fitness helps
+Length
+60 min
+Coach Rajveer · Tanu Ken
+When Wed 19:00 · Fri 08:00
+SEE TIMES
+BOOK THE NEXT ONE
+YOGA
+YOGA
+Class photo
+POWER YOGA
+
+Strength, balance and a long exhale. Leave lighter than you came in.
+
+Sweat
+Level
+All levels
+Length
+60 min
+Coach Nitin
+When Mon–Fri, mornings + evenings
+SEE TIMES
+BOOK THE NEXT ONE
+ZUMBA
+ZUMBA
+Class photo
+ZUMBA
+
+Latin beats, easy-to-follow moves. Feels like a party, counts as cardio.
+
+Sweat
+Level
+Beginners welcome
+Length
+60 min
+Coach Madhura Bhagwat
+When Thu 19:00
+SEE TIMES
+BOOK THE NEXT ONE
+3NEW HERE?
+YOUR FIRST CLASS IS FREE.
+
+Tell the coach it is your first time. They will look after you.
+
+BOOK A FREE CLASS
+TRAIN TRANSFORM THRIVE
+COME SAY HI.
+
+First session's on us. Bring shoes, we'll bring the coach.
+
+BOOK FREE TRIAL
+WHATSAPP US
+CRUNCH.
+
+Train. Transform. Thrive.
+An independent Indian gym chain.
+
+IG
+FB
+WA
+
+NEW DELHI
+
+Plot 5, First Floor, Bhawani Kunj,
+Vasant Kunj, New Delhi 110070
++91 75828 50085
+hellovk@crunchfitness.in
+Mon–Sat 05:30–23:00 · Sun 10:00–17:00
+
+GURGAON
+
+SCO 16/17/18, Main Market, Above OM Sweets,
+Sector-31, Gurgaon 122002
++91 124 411 5298
+helloggn@crunchfitness.in
+Mon–Sun 05:30–23:00
+
+COMPANY
+
+About
+Classes
+Memberships
+Shop
+Contact
+
+POLICIES
+
+Refund policy
+Gym guidelines
+PT terms
+Terms of use
+Privacy
+© 2026 Crunch Fitness · GSTIN 07ABCFP2148P1ZV (shown for the selected gym)
+Payments by Razorpay · Shipping by Shiprocket
+
+FOR THE MYGYMDESK WEBSITE TEAM · NOT PART OF THE PAGE
+
+CLASSES PAGE
+#	SECTION	WHERE IT COMES FROM IN MYGYMDESK	BEHAVIOUR AND RULES
+0	Page structure	The live site has the class list and the weekly timetable on one page (/classes).	Either keep one page with an anchor (/classes#timetable) or split into /classes and /timetable as drawn here.
+1	Filters	Class categories from class types. "Feeling" filter uses the new sweat-level field (1 = chill, 3 = sweaty).	Category chips use the category colour. Filters kept in the URL.
+2	Class cards	Class types for the branch with at least one session in the next 14 days. Coach and "When" summarised from the schedule (today: Bollywood Dance, HIIT, Power Yoga, Zumba).	New per-class-type fields in admin: photo, sweat level, level label, one-line description. Hide test classes ("ZZ TEST — Strength Basics").
+3	Free class	Links to free trial (lead source "Website – free class").	
