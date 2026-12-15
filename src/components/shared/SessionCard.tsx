@@ -26,6 +26,7 @@ export function SessionCard({
   when,
   compact = false,
   className,
+  onBook,
 }: {
   session: MgdClassSession;
   /** "Tomorrow · 08:00" */
@@ -33,6 +34,8 @@ export function SessionCard({
   /** Mobile row variant: no blurb, coach + spots on one line. */
   compact?: boolean;
   className?: string;
+  /** Called just before the booking panel opens (e.g. to select this gym). */
+  onBook?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const style = categoryStyle(session.sport);
@@ -107,7 +110,10 @@ export function SessionCard({
             size="sm"
             block={compact}
             disabled={sp.state === "full"}
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              onBook?.();
+              setOpen(true);
+            }}
             aria-label={
               sp.state === "full"
                 ? `${session.name}, ${when}: full`
