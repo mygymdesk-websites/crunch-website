@@ -9,7 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, Eyebrow, Heading, SkeletonBlock } from "@/components/ui/Primitives";
 import { formatINR } from "@/lib/format";
 import type { MgdProduct } from "@/lib/mgd/types";
-import { SHIPPING_FLAT_RATE, productSlug } from "@/lib/shop";
+import { productSlug } from "@/lib/shop";
 import {
   CartThumb,
   FulfilmentChoice,
@@ -145,7 +145,6 @@ export function CartView({
             value={fulfilment}
             onChange={setFulfilment}
             gymName={location.short_name}
-            deliveryFee={formatINR(SHIPPING_FLAT_RATE)}
           />
           <p className="m-0 mt-3 text-[13px] leading-[1.6] text-muted">
             {fulfilment === "pickup"

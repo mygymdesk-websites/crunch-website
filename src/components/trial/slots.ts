@@ -113,12 +113,17 @@ export interface DayPart {
  */
 export function partsOfDay(day: TrialDay, nowMs: number): DayPart[] {
   const span = day.hours;
+  const earliest = day.offset === 0 ? nowMinutesIST(nowMs) + LEAD_MINUTES : -1;
   if (span === undefined) {
-    return PARTS_OF_DAY.map((p) => ({ key: p.key, label: p.label, range: "" }));
+    // Hours unknown: still never offer a part of today that is already over.
+    return PARTS_OF_DAY.filter((p) => p.to - 60 >= earliest).map((p) => ({
+      key: p.key,
+      label: p.label,
+      range: "",
+    }));
   }
   if (span === null) return [];
   const close = span.close > span.open ? span.close : 24 * 60;
-  const earliest = day.offset === 0 ? nowMinutesIST(nowMs) + LEAD_MINUTES : -1;
   const out: DayPart[] = [];
   for (const p of PARTS_OF_DAY) {
     const from = Math.max(p.from, span.open);

@@ -71,6 +71,19 @@ describe("groupPlans", () => {
     expect([...g.memberships, ...g.passes, ...g.recovery].some((p) => p.price === 0)).toBe(false);
   });
 
+  it("never lists PT packages as memberships, and de-duplicates merged halves", () => {
+    const pt = plan({ name: "PT – 12 sessions", price: 18000, interval: "custom", durationDays: 60 });
+    const merged = groupPlans([...LIVE, pt, LIVE[5]]);
+    expect(merged.memberships.map(planLabel)).toEqual(["Monthly", "Quarterly", "Half-yearly", "Yearly"]);
+    expect([...merged.memberships, ...merged.passes, ...merged.recovery]).not.toContain(pt);
+  });
+
+  it("reads pack sessions only from an explicit count", () => {
+    expect(packSessions(plan({ name: "Steam & sauna – 10 sessions", price: 9000, interval: "custom", features: ["Valid for 60 days"] }))).toBe(10);
+    expect(packSessions(plan({ name: "Sauna 1 month", price: 900, interval: "month" }))).toBeNull();
+    expect(packSessions(plan({ name: "12 Sauna/Steam Pack", price: 12000, interval: "quarter" }))).toBe(12);
+  });
+
   it("computes per-month price and best value", () => {
     expect(g.memberships.map(perMonth)).toEqual([4500, 4000, 3000, 2083]);
     expect(bestValueId(g.memberships)).toBe("Membership-Yearly");

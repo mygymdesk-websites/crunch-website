@@ -253,7 +253,9 @@ export async function POST(request: Request) {
       source: "website",
       // "Website – free trial · /free-trial" — what the desk sees in GymDesk.
       source_details: [
-        (typeof payload.lead_label === "string" && LEAD_LABELS[payload.lead_label]) ||
+        (typeof payload.lead_label === "string" &&
+          Object.hasOwn(LEAD_LABELS, payload.lead_label) &&
+          LEAD_LABELS[payload.lead_label]) ||
           SOURCE_LABELS[record.source],
         record.source_page,
       ]

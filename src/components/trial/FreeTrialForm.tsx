@@ -79,7 +79,10 @@ export function FreeTrialForm({
     return () => clearInterval(timer);
   }, []);
 
-  const [gymSlug, setGymSlug] = useState(location.slug);
+  // Follows the site's selected gym (which a /free-trial?gym=x link switches
+  // after navigation) until the visitor picks one here.
+  const [pickedGym, setPickedGym] = useState<string | null>(null);
+  const gymSlug = pickedGym ?? location.slug;
   const [dayIso, setDayIso] = useState<string | null>(null);
   const [timeKey, setTimeKey] = useState<string | null>(null);
   const [goal, setGoal] = useState<string>(requestedClass ? "Classes" : GOALS[0]);
@@ -166,7 +169,7 @@ export function FreeTrialForm({
                   key={option.slug}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => setGymSlug(option.slug)}
+                  onClick={() => setPickedGym(option.slug)}
                   className={cn(
                     "min-h-11 cursor-pointer rounded-card border-2 bg-white p-3.5 text-left transition-colors",
                     on ? "border-accent" : "border-card-line hover:border-line-strong",

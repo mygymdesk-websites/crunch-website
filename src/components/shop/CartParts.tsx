@@ -127,12 +127,10 @@ export function FulfilmentChoice({
   value,
   onChange,
   gymName,
-  deliveryFee,
 }: {
   value: Fulfilment;
   onChange: (next: Fulfilment) => void;
   gymName: string;
-  deliveryFee: string;
 }) {
   return (
     <div role="radiogroup" aria-label="Pickup or delivery" className="grid gap-2.5 sm:grid-cols-2">
@@ -146,7 +144,9 @@ export function FulfilmentChoice({
         selected={value === "courier"}
         onSelect={() => onChange("courier")}
         title="Delivery"
-        detail={`${deliveryFee} flat · 3–5 working days`}
+        // The order API cannot charge shipping yet, so no figure is shown
+        // here that the total would not contain (owner decision pending).
+        detail="Charge confirmed before dispatch · 3–5 working days"
       />
     </div>
   );

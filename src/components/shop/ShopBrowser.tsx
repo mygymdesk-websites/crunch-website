@@ -67,9 +67,16 @@ export function ShopBrowser({ products }: { products: MgdProduct[] }) {
   );
 
   useEffect(() => {
-    const next = `${window.location.pathname}${shopFiltersToQuery(active)}`;
+    // Rewrite only the shop's own keys; ?gym=, utm_*, gclid and anything else
+    // a link arrived with stay put.
+    const params = new URLSearchParams(window.location.search);
+    const own = new URLSearchParams(shopFiltersToQuery(active).replace(/^\?/, ""));
+    for (const key of ["category", "brand", "stock", "sort", "q"]) params.delete(key);
+    own.forEach((value, key) => params.append(key, value));
+    const query = params.toString();
+    const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
     if (next !== `${window.location.pathname}${window.location.search}`) {
-      window.history.replaceState(null, "", next);
+      window.history.replaceState(window.history.state, "", next);
     }
   }, [active]);
 

@@ -39,9 +39,16 @@ export const config = {
       // A prefetch is not a choice. Next prefetches visible links in the
       // background, so without this a page that merely SHOWED a
       // /free-trial?gym=gurgaon link switched the visitor to Gurgaon.
+      //
+      // Only full page loads, never RSC requests: router.refresh() after the
+      // visitor picks another gym in the header re-requests the CURRENT URL,
+      // and if that still carries ?gym=old the proxy would put the old gym
+      // straight back. Client-side navigations to ?gym= links are handled by
+      // GymParamSync in LocationProvider instead.
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
+        { type: "header", key: "rsc" },
       ],
     },
   ],

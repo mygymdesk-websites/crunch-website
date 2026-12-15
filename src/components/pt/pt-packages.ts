@@ -1,5 +1,5 @@
 import type { MgdPlan } from "@/lib/mgd/types";
-import { isRecoveryPack } from "@/lib/plans";
+import { isPtPlan, isRecoveryPack } from "@/lib/plans";
 import { isTestItem } from "@/lib/schedule";
 
 /**
@@ -13,11 +13,9 @@ import { isTestItem } from "@/lib/schedule";
  *
  * None exist on 15 Dec 2026, so the PT grid hides and the consult form leads.
  */
-const PT_NAME = /\bpt\b|personal training/i;
-
 export function isPtPackage(plan: MgdPlan): boolean {
   return (
-    PT_NAME.test(plan.name) &&
+    isPtPlan(plan) &&
     plan.price > 0 &&
     !isRecoveryPack(plan) &&
     !isTestItem(plan)

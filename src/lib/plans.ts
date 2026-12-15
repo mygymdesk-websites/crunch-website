@@ -36,9 +36,16 @@ export function isRecoveryPack(plan: MgdPlan): boolean {
   return /sauna|steam/i.test(plan.name);
 }
 
+/** Named as personal training ("PT …", "Personal training …"). PT has its own page. */
+export function isPtPlan(plan: MgdPlan): boolean {
+  return /\bpt\b|personal training/i.test(plan.name);
+}
+
 export function planGroup(plan: MgdPlan): PlanGroup {
   if (!(plan.price > 0) || isTestItem(plan)) return "hidden";
   if (isRecoveryPack(plan)) return "recovery";
+  // PT packages are sold on /personal-training, never as a membership card.
+  if (isPtPlan(plan)) return "hidden";
   return planDays(plan) >= 30 ? "membership" : "pass";
 }
 
@@ -79,13 +86,18 @@ export function perMonth(plan: MgdPlan): number {
   return Math.round(plan.price / months);
 }
 
-/** Sessions in a recovery pack ("12 sessions" feature, else the name). */
+/**
+ * Sessions in a recovery pack: an explicit "12 sessions" (features first, then
+ * the name), or a leading count in the name ("12 Sauna/Steam Pack"). Any other
+ * number — a validity, a price — is not a session count.
+ */
 export function packSessions(plan: MgdPlan): number | null {
   for (const text of [...(plan.features ?? []), plan.name]) {
-    const m = /(\d+)\s*(?:sessions?|\b)/i.exec(text ?? "");
+    const m = /(\d+)\s*sessions?\b/i.exec(text ?? "");
     if (m) return Number(m[1]);
   }
-  return null;
+  const lead = /^\s*(?:free\s+)?(\d+)\s+(?:sauna|steam)/i.exec(plan.name);
+  return lead ? Number(lead[1]) : null;
 }
 
 export interface GroupedPlans {
@@ -94,7 +106,10 @@ export interface GroupedPlans {
   recovery: MgdPlan[];
 }
 
-export function groupPlans(plans: MgdPlan[]): GroupedPlans {
+export function groupPlans(input: MgdPlan[]): GroupedPlans {
+  // Callers often merge both halves of the plans response; never list one twice.
+  const seen = new Set<string>();
+  const plans = input.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
   const byDays = (a: MgdPlan, b: MgdPlan) => planDays(a) - planDays(b) || a.price - b.price;
   const pick = (g: PlanGroup) => plans.filter((p) => planGroup(p) === g).sort(byDays);
   return {

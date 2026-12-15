@@ -15,7 +15,6 @@ import { formatINR, formatPhone, isValidEmail, isValidIndianMobile } from "@/lib
 import { formatAddress, telLink } from "@/lib/location-format";
 import type { MgdProduct } from "@/lib/mgd/types";
 import { openRazorpayCheckout } from "@/lib/razorpay";
-import { SHIPPING_FLAT_RATE } from "@/lib/shop";
 import {
   CartThumb,
   FulfilmentChoice,
@@ -400,7 +399,6 @@ export function CheckoutView({
               value={fulfilment}
               onChange={setFulfilment}
               gymName={location.short_name}
-              deliveryFee={formatINR(SHIPPING_FLAT_RATE)}
             />
 
             {isShip ? (
