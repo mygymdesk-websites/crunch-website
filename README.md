@@ -4,8 +4,9 @@ Website rebuild for Crunch Fitness — an independent Indian gym chain with two
 locations. Next.js (App Router) on Vercel, the client's own Supabase project for
 website data, and the MyGymDesk Website API for everything gym-side.
 
-**Phase 1 (Foundations) is what is in here.** See [HANDOFF.md](./HANDOFF.md) for
-what is done, what is waiting on credentials, and the Phase 2 checklist.
+**V2 (the client's own page templates, Dec 2026) is what is in here.** See
+[HANDOFF.md](./HANDOFF.md) — its first section covers the V2 build, the
+decisions behind it and Crunch's action list; earlier phases follow.
 
 ---
 
@@ -54,7 +55,7 @@ supabase/
   migrations/        schema, RLS + explicit GRANTs
   seed/              THE canonical location data
   seed.sql           generated from the above
-design-export/       verbatim Claude Design export, for diffing the port
+design-export/       verbatim Claude Design exports — v2/ is the current spec
 ```
 
 ### Three rules the code holds to

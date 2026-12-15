@@ -1,5 +1,141 @@
 # Handoff
 
+## V2 — client templates, built for handover (15/12/26)
+
+Crunch designed every public page themselves ("Crunch Fitness website page
+templates", V2, 13 Dec 2026) and handed it over as the build spec. This branch
+(`redesign/v2-client-templates`) builds it on top of the existing plumbing.
+The design is saved verbatim in [`design-export/v2/`](./design-export/v2/):
+`*.dc.html` source, `*.txt` text with each board's build notes at the bottom,
+`screens/` reference shots and the five embedded photos. `Main.txt` is the
+client's own overview: tokens, global rules, fix list, open decisions.
+Intent, decisions and calls: [`docs/superpowers/specs/2026-12-15-v2-redesign-design.md`](./docs/superpowers/specs/2026-12-15-v2-redesign-design.md).
+
+### What is new
+
+| Route | Board | Notes |
+|---|---|---|
+| `/` | 01 Home | Greeting hero with live open status + next class, four doors, gym picker, coming-up classes, plans, coaches, testimonials*, shop teaser*, call-back form |
+| `/{slug}` (`/vasant-kunj`, `/gurgaon`) | 02 Branch | One template per active gym from `site_settings`; ExerciseGym JSON-LD; unknown slug → 404 |
+| `/classes`, `/timetable` | 03, 04 | Split as drawn; filters in the URL; seven days from today (IST); "Rest day" |
+| booking + membership panel | 05 Checkout | 4 steps: details → review (GST shown as included) → pay → confirmed (.ics) |
+| `/memberships` (308 from `/packages`) | 06 | Plan quiz, plans by duration, passes, compare table, sauna/steam packs |
+| `/personal-training` | 07 | Real GymDesk PT packages only (none today), consult form, coaches |
+| `/free-trial` + pop-up | 08 | Slots from each gym's opening hours; `?class=` → "free class" lead |
+| `/shop`, `/shop/[slug]`, `/cart`, `/checkout` | 09–11 | Test items hidden (empty state today); stock badge rules; live re-check in cart |
+| `/about`, `/contact` | 12, 13 | Coaches with gym filter; per-gym contact following the header pill |
+| `/account` | 14 | Email-OTP sign-in + My Orders + CrunchX app panel (no dashboard — see below) |
+| `/policies`, `/policies/[slug]` | 15 | One template, real breadcrumbs, `#s1…` anchors, print-safe |
+| 404 / error / state cards | 16 | `src/components/states/` for reuse |
+
+\* hidden until Crunch enters the data (see the action list).
+
+Every page also has the new header (ink top bar with open status, seven nav
+links, gym pill, account, cart, Join now, the "Up next" ticker) and footer, and
+works at 390 px (mobile sheet menu, sticky Try it free / Plans bar on marketing
+pages). `?gym=<slug>` on any URL selects that gym (cookie + URL, per the
+client's global rules).
+
+### Decisions taken with the account owner (15/12/26)
+
+- **Member account = restyle what exists** (sign-in + My Orders). The board's
+  dashboard (plan, freeze, PT left, dues, bookings, invoices, streak, badges)
+  needs member data the Website API does not expose, and the SoW excluded
+  self-service. Follow-up, not a bug.
+- **Email OTP stays.** Phone OTP needs an SMS provider with India DLT
+  registration and a member-lookup-by-phone endpoint.
+- **No-data sections hide; Crunch-typed data gets admin fields** (migration
+  below). The busy-hours chart / "Quietest today" are not built: no
+  attendance-by-hour endpoint.
+- **Delivery = branch + PR + Vercel preview.** Merging to `main` deploys.
+
+Builder's calls (reversible; details in the spec): no public dark mode; plan
+names derived from duration (hides "Haly-Yearly"); "Most popular" = GymDesk
+`featured` flag, "Best value" = lowest per-month; prices labelled "incl. GST";
+anything marked [CONFIRM] stays off the page; sweat level = GymDesk
+`intensity`; leads carry the board's source label into GymDesk
+("Website – free trial · /free-trial").
+
+### Database — migration `20261215090000_v2_content.sql` APPLIED (15/12/26)
+
+Applied to the live client project via `psql` (session pooler,
+`--single-transaction`, `ON_ERROR_STOP`). Additive only: `site_settings`
+amenities + Google rating/count/link (read through a new
+`site_settings_extras` view), `trainers.ask_me_about` / `pt_level`
+(`trainers_public` re-created with them), new `testimonials` table +
+`testimonials_public` view, new singleton `site_stats`. Verified with the anon
+key: the new views read; `site_settings_public` unchanged; anon is refused
+(`42501`) on the `testimonials` base table and on writing `site_stats`. The
+public readers and the admin editors are fail-soft, so the code also runs
+against a database without it.
+
+### For Crunch — action list (nothing below needs a developer)
+
+**Fix in the admin (Site settings)**
+1. Both gyms share the same `map embed` and `directions link` (they show the
+   Gurgaon area). Paste Vasant Kunj's own.
+2. Gurgaon's transit note is garbled ("3 min from2 mins from Main Highway ·
+   Parking on site IFFCO Chowk metro · basement parking") and contradicts
+   itself on parking. It shows verbatim on the Home, Branch and Contact pages.
+3. Vasant Kunj's one-line hours summary says Mon–Sun; the per-day rows say
+   Sunday 10:00–17:00. The site now builds the line from the rows, but fix the
+   summary too. Confirm Gurgaon's Sunday (16:00–23:00 in the admin).
+4. Fill in the new fields: amenities per gym, Google rating + review count
+   (+ link) per gym, "Ask me about" and PT level per coach, 3+ testimonials
+   (members' real words, with permission, first name only), member count with
+   the homepage switch. Each block appears as soon as it has data.
+5. Add the class coaches (Nitin, Sameer Kumar, Madhura Bhagwat…) to
+   Content › Coaches with photos; three of six coaches have no photo.
+
+**Fix in MyGymDesk**
+6. Remove or hide the smoke fixtures ("ZZ TEST — Strength Basics", product
+   brand "ZZ Nutrition"). The site already hides them; the shop shows "The
+   counter opens soon" until real products with stock are listed.
+7. Rename "Membership - Haly-Yearly" → "Half-yearly" (the site already shows
+   "Half-yearly"). Mark the most popular plan as *featured* if you want the
+   sticker.
+8. If PT is sold as packages, create them (name containing "PT" or "Personal
+   training") — the PT page lists them automatically.
+
+**Decide (the client's "Rules that disagree" list, still open)**
+9. GST inclusive (site, live Terms) or extra (2022 manual)? The checkout
+   shows 18% inclusive; the rate is a constant in
+   `src/components/checkout/CheckoutParts.tsx`.
+10. Refunds, freezing, PT validity/cancellation (site says 24 h), shop returns
+    window, under-16s, filming, both-gym access. Policy pages keep today's
+    wording; nothing marked [CONFIRM] is published elsewhere.
+11. App name: policies say "the Member App", the account page says "CrunchX".
+    Store links for the app panel (none exist yet).
+12. Terms still say an account is needed to book/buy, but checkout is guest.
+13. Shop delivery: "flat ₹79" is shown, but the order API cannot charge it —
+    checkout says delivery is confirmed before dispatch.
+
+**Assets** — full-resolution photos (the design's are previews): branch
+cards 1600×1000, branch heroes 2400×1350, home and about heroes 2000×1500,
+coach portraits 1200×1500, class photos 1200×800. Upload in Admin › Site
+settings › Photography / Content.
+
+### Follow-ups that need MyGymDesk API work
+
+Member dashboard (plan, freeze, PT sessions left, dues, bookings, invoices,
+attendance, badges); phone OTP + member lookup; attendance by hour (busy
+chart); class waitlist; per-class photo / level fields; PT packages per
+trainer + session stats; Google Places sync for ratings; delivery fee on shop
+orders; online-payment fee shown before Razorpay (membership review shows the
+plan price); quiz/door analytics (no analytics library in the project).
+
+### Verification (15/12/26)
+
+`npm run verify` green (seed, `check:locations`, `check:mgd-key`, typecheck,
+151 unit tests, production build of 25 routes); `eslint src` clean. On the
+production build, every route at 1440 and 390: 0 horizontal overflow; unknown
+URLs return a real 404 (`/nope`, `/a/b/c`, `/shop/x`, `/policies/x`).
+Fixed during the visual pass: a branch-route loading boundary that turned
+mistyped URLs into soft 200s; background link prefetches switching the
+visitor's gym; screen-reader labels widening /memberships on phones.
+
+---
+
 ## 0.0 Phase 3 report (08/08/26) — gate FAILED, Part 3 delivered
 
 ### ✅ Part 1 (booking) — built, minus the payment leg
