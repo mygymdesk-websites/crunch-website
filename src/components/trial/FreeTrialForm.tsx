@@ -204,7 +204,7 @@ export function FreeTrialForm({
                   "disabled:cursor-not-allowed disabled:opacity-40",
                 )}
               >
-                <span className="text-[12px] font-semibold uppercase tracking-[.06em]">{d.name}</span>
+                <span className="text-[12px] font-semibold uppercase tracking-[.06em]">{d.chip}</span>
                 <span className={cn("text-[12px]", on ? "text-ink-text" : "text-muted")}>
                   {d.open ? d.date : d.hours === null ? "Closed" : d.date}
                 </span>

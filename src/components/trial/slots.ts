@@ -26,6 +26,8 @@ export interface TrialDay {
   weekday: number;
   /** "Today", "Tomorrow", "Wed". */
   name: string;
+  /** Narrow chip label: "Today", then "Wed", "Thu" — "Tomorrow" doesn't fit a 7-up chip. */
+  chip: string;
   /** "16 Dec". */
   date: string;
   /** "Tue 16 Dec" — what the desk reads in the lead. */
@@ -45,6 +47,7 @@ export function trialDays(nowMs: number, week: WeekHours | null, count = 7): Tri
       offset,
       weekday,
       name: offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : SHORT_DAY[weekday],
+      chip: offset === 0 ? "Today" : SHORT_DAY[weekday],
       date,
       long: `${SHORT_DAY[weekday]} ${date}`,
       hours: week ? week[weekday] : undefined,

@@ -40,7 +40,8 @@ const archivo = Archivo({
 
 const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  // 600 for the timetable times (the board sets them in Plex Mono 600).
+  weight: ["400", "500", "600"],
   variable: "--font-plex-mono",
   display: "swap",
 });

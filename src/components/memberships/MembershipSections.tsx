@@ -176,8 +176,11 @@ export function CompareTable({ plans }: { plans: MgdPlan[] }) {
       <p className="m-0 mb-2 text-[12px] text-muted lg:hidden">
         Swipe sideways to see every plan.
       </p>
+      {/* `relative` makes the scroller the containing block for the cells'
+          sr-only labels (position: absolute); without it they escape and
+          widen the whole page on phones. */}
       <div
-        className="overflow-x-auto"
+        className="relative overflow-x-auto"
         role="region"
         tabIndex={0}
         aria-label="Plan comparison, scrolls sideways"

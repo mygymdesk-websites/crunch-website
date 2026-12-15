@@ -1,10 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -78,6 +79,25 @@ export function LocationProvider({
     },
     [locations, router],
   );
+
+  // `?gym=<slug>` on a client-side navigation. The proxy writes the cookie for
+  // a full page load, but a <Link> to /free-trial?gym=x only re-renders the
+  // page segment — the header would keep showing the old gym. Picking the
+  // param up here (by pathname change, so no useSearchParams Suspense
+  // boundary is needed at the root) keeps header, footer and page in step.
+  const pathname = usePathname();
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("gym");
+    if (requested && requested !== slug && locations.some((l) => l.slug === requested)) {
+      // Syncing FROM an external system (the URL) after navigation, and it
+      // also writes the cookie + refreshes the server parts — an effect is
+      // the right place, and it settles in one extra render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocationSlug(requested);
+    }
+    // Only on navigation: `slug` changing on its own must not re-trigger it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   const value = useMemo<LocationContextValue>(
     () => ({

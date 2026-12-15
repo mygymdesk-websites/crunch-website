@@ -36,6 +36,13 @@ export const config = {
     {
       source: "/((?!api|_next/static|_next/image|favicon.ico|icon|apple-icon|admin).*)",
       has: [{ type: "query", key: "gym" }],
+      // A prefetch is not a choice. Next prefetches visible links in the
+      // background, so without this a page that merely SHOWED a
+      // /free-trial?gym=gurgaon link switched the visitor to Gurgaon.
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
     },
   ],
 };
