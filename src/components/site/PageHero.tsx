@@ -15,7 +15,6 @@ export function PageHero({
   title,
   intro,
   crumbs,
-  breadcrumb,
   meta,
   ghost,
   children,
@@ -26,8 +25,6 @@ export function PageHero({
   title: ReactNode;
   intro?: ReactNode;
   crumbs?: Array<{ label: string; href?: string }>;
-  /** @deprecated V1 prop: a single trailing label. Prefer `crumbs`. */
-  breadcrumb?: string;
   meta?: ReactNode;
   ghost?: string;
   /** Extra content under the lead (buttons, chips). */
@@ -35,11 +32,7 @@ export function PageHero({
   headingWidth?: string;
   size?: "page" | "section" | "hero";
 }) {
-  const trail =
-    crumbs ??
-    (breadcrumb
-      ? [{ label: breadcrumb.replace(/^\/+/, "").replace(/(^|[-/])\w/g, (m) => m.toUpperCase()).replace(/[-/]/g, " ") }]
-      : []);
+  const trail = crumbs ?? [];
 
   return (
     <section className="relative overflow-hidden bg-white">

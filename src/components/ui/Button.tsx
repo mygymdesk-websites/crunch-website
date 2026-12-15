@@ -11,11 +11,8 @@ import { cn } from "@/lib/cn";
  *   ink     — solid ink, white text ("SAVE MY SPOT");
  *   outline — white with a 1.5 px ink border ("SEE PLANS");
  *   onInk   — the outline button inverted, for the ink bands.
- *
- * `dark` and `quiet` are kept as aliases so older call sites still compile
- * while they are moved over.
  */
-export type ButtonVariant = "primary" | "ink" | "outline" | "onInk" | "dark" | "quiet";
+export type ButtonVariant = "primary" | "ink" | "outline" | "onInk";
 export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 const BASE =
@@ -32,9 +29,6 @@ const VARIANTS: Record<ButtonVariant, string> = {
     "bg-white text-ink border-[1.5px] border-ink hover:bg-ink hover:text-white",
   onInk:
     "bg-transparent text-white border-[1.5px] border-white hover:bg-white hover:text-ink",
-  dark: "bg-ink text-white border-0 hover:bg-[#26262c] hover:text-white",
-  quiet:
-    "bg-white text-ink border-[1.5px] border-ink hover:bg-ink hover:text-white",
 };
 
 const SIZES: Record<ButtonSize, string> = {

@@ -21,8 +21,6 @@ export function Eyebrow({
   /** On the ink band the red lightens to stay legible. */
   onInk?: boolean;
   as?: "p" | "div" | "span";
-  /** @deprecated V1 prop, ignored. */
-  boxed?: boolean;
 }) {
   return (
     <Tag
@@ -109,8 +107,7 @@ export function Container({
 export function Card({
   children,
   className,
-  hard: hardProp = false,
-  featured = false,
+  hard = false,
   as: Tag = "div",
   style,
 }: {
@@ -118,14 +115,9 @@ export function Card({
   className?: string;
   /** 2px ink border + 6px hard shadow — the selected / featured treatment. */
   hard?: boolean;
-  /** @deprecated V1 name for `hard`. */
-  featured?: boolean;
-  /** @deprecated V1 prop, ignored. */
-  hoverLift?: boolean;
   as?: "div" | "article" | "section" | "li" | "form";
   style?: CSSProperties;
 }) {
-  const hard = hardProp || featured;
   return (
     <Tag
       style={style}
@@ -482,8 +474,8 @@ export function Section({
 }: {
   children: ReactNode;
   className?: string;
-  /** `surface` / `surface2` / `accent` are V1 names kept for old call sites. */
-  band?: "white" | "cream" | "panel" | "ink" | "surface" | "surface2" | "accent";
+  /** `accent` is the red free-trial band (About). */
+  band?: "white" | "cream" | "panel" | "ink" | "accent";
   id?: string;
   "aria-labelledby"?: string;
 }) {
@@ -492,8 +484,6 @@ export function Section({
     cream: "bg-cream",
     panel: "bg-surface2",
     ink: "bg-ink text-white",
-    surface: "bg-white",
-    surface2: "bg-cream",
     accent: "bg-accent text-accent-ink",
   } as const;
   return (
