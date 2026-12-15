@@ -1,67 +1,75 @@
-import type { ReactNode } from "react";
+import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
 /**
- * Small repeated pieces of the design system, so the values live in one place:
- * eyebrow labels, section headings, cards, chips, the striped placeholder and
- * the shimmer skeleton.
+ * The V2 template kit — the small pieces every board repeats, so their values
+ * live in one place. Values are transcribed from the client's stylesheet
+ * (`.eb`, `.h`, `.card`, `.chip`, `.sticker`, `.ghost`, `.stripe`, `.ph`).
  */
 
-/** 11px / 700 / .18em / uppercase / accent — sits above every section headline. */
+/** 12px / 700 / .14em / uppercase / red-text — sits above every headline. */
 export function Eyebrow({
   children,
-  boxed = false,
   className,
+  onInk = false,
+  as: Tag = "p",
 }: {
   children: ReactNode;
-  /** The pill-on-accent-soft variant used on page heroes. */
-  boxed?: boolean;
   className?: string;
+  /** On the ink band the red lightens to stay legible. */
+  onInk?: boolean;
+  as?: "p" | "div" | "span";
 }) {
   return (
-    <div
+    <Tag
       className={cn(
-        "text-[11px] font-bold uppercase tracking-[.18em] text-accent",
-        boxed
-          ? "inline-block rounded-md bg-accent-soft px-[14px] py-[7px]"
-          : undefined,
+        "m-0 mb-2.5 text-[12px] font-bold uppercase tracking-[.14em]",
+        onInk ? "text-accent-on-ink" : "text-accent-text",
         className,
       )}
     >
       {children}
-    </div>
+    </Tag>
   );
 }
 
-/** Display headline. `as` keeps the heading level honest per page. */
+const HEADING_SIZES = {
+  /** Home hero: 100px on the board, scaled down for small screens. */
+  hero: "text-[clamp(52px,9vw,100px)] leading-[.98]",
+  /** Page titles (Memberships, Classes…): 64–96 on the token sheet. */
+  page: "text-[clamp(40px,6.4vw,76px)] leading-[1]",
+  /** H2 40 */
+  section: "text-[clamp(30px,4.4vw,40px)] leading-[1.02]",
+  /** H3 22–30 */
+  sub: "text-[clamp(22px,2.6vw,30px)] leading-[1.05]",
+  card: "text-[22px] leading-[1.05]",
+} as const;
+
+/** Oswald 700, uppercase, .01em. `as` keeps the heading level honest. */
 export function Heading({
   as: Tag = "h2",
   size = "section",
   children,
   className,
   style,
+  id,
 }: {
-  as?: "h1" | "h2" | "h3";
-  size?: "hero" | "page" | "section" | "sub" | "card";
+  as?: "h1" | "h2" | "h3" | "h4" | "div" | "p";
+  size?: keyof typeof HEADING_SIZES;
   children: ReactNode;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
+  id?: string;
 }) {
-  const sizes = {
-    hero: "text-[clamp(40px,6.4vw,84px)] leading-[1.02]",
-    page: "text-[clamp(32px,5vw,64px)] leading-[1.03]",
-    section: "text-[clamp(28px,4.2vw,46px)] leading-[1.05]",
-    sub: "text-[clamp(22px,3vw,34px)] leading-[1.06]",
-    card: "text-[19px] leading-[1.2]",
-  } as const;
-
   return (
     <Tag
+      id={id}
       style={style}
       className={cn(
-        "m-0 font-display font-semibold uppercase text-text",
-        sizes[size],
+        "m-0 font-display font-bold uppercase tracking-[.01em] text-current",
+        HEADING_SIZES[size],
         className,
       )}
     >
@@ -70,75 +78,84 @@ export function Heading({
   );
 }
 
-/** 1320px max width + 20px side padding — the design's content measure. */
+/** 1240px container, 32px side padding (20px on small phones). */
 export function Container({
   children,
   className,
   id,
   as: Tag = "div",
+  style,
 }: {
   children: ReactNode;
   className?: string;
   id?: string;
-  as?: "div" | "section";
+  as?: "div" | "section" | "header" | "nav";
+  style?: CSSProperties;
 }) {
   return (
-    <Tag id={id} className={cn("mx-auto w-full max-w-content px-5", className)}>
+    <Tag
+      id={id}
+      style={style}
+      className={cn("mx-auto w-full max-w-content px-5 sm:px-8", className)}
+    >
       {children}
     </Tag>
   );
 }
 
-/** Surface card: 1px line + surface fill + 14px radius. No shadow. */
+/** White card, warm hairline, 22px radius. `hard` adds the ink offset shadow. */
 export function Card({
   children,
   className,
-  featured = false,
-  hoverLift = false,
+  hard = false,
+  as: Tag = "div",
+  style,
 }: {
   children: ReactNode;
   className?: string;
-  /** 2px accent border + soft shadow, for the "most popular" card. */
-  featured?: boolean;
-  hoverLift?: boolean;
+  /** 2px ink border + 6px hard shadow — the selected / featured treatment. */
+  hard?: boolean;
+  as?: "div" | "article" | "section" | "li" | "form";
+  style?: CSSProperties;
 }) {
   return (
-    <div
+    <Tag
+      style={style}
       className={cn(
-        "rounded-card bg-surface",
-        featured
-          ? "border-2 border-accent shadow-featured"
-          : "border border-line",
-        hoverLift &&
-          "transition-[transform,border-color] duration-300 ease-out hover:-translate-y-[3px] hover:border-accent",
+        "overflow-hidden rounded-card bg-surface",
+        hard ? "border-2 border-ink shadow-hard" : "border border-card-line",
         className,
       )}
     >
       {children}
-    </div>
+    </Tag>
   );
 }
 
-/** Pill filter chip. Accent fill when active. */
+/** Pill filter chip. Ink fill when on. Pass `tint` for a category colour. */
 export function Chip({
   active,
   children,
   className,
+  tint,
   ...rest
 }: {
   active?: boolean;
   children: ReactNode;
   className?: string;
+  tint?: { bg: string; fg: string };
 } & React.ComponentPropsWithoutRef<"button">) {
+  const tinted = tint && !active;
   return (
     <button
       type="button"
       aria-pressed={active}
+      style={tinted ? { background: tint.bg, borderColor: tint.bg, color: tint.fg } : undefined}
       className={cn(
-        "cursor-pointer rounded-pill border px-[17px] py-[9px] text-[12px] font-semibold tracking-[.04em] transition-colors duration-200",
+        "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-pill border px-3.5 text-[12px] font-semibold uppercase tracking-[.08em] transition-colors duration-150",
         active
-          ? "border-accent bg-accent text-accent-ink"
-          : "border-line bg-transparent text-text hover:border-accent",
+          ? "border-ink bg-ink text-white"
+          : "border-line-strong bg-white text-ink hover:border-ink",
         className,
       )}
       {...rest}
@@ -148,9 +165,238 @@ export function Chip({
   );
 }
 
+/** A non-interactive chip — category tags, status labels. */
+export function Tag({
+  children,
+  className,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <span
+      style={style}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-pill border border-line-strong bg-white px-3 py-1.5 text-[12px] font-semibold uppercase tracking-[.08em] text-ink",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** "● Open now · till 23:00" and friends. */
+export function StatusPill({
+  tone = "ok",
+  children,
+  className,
+}: {
+  tone?: "ok" | "warn" | "danger" | "neutral";
+  children: ReactNode;
+  className?: string;
+}) {
+  const tones = {
+    ok: "border-ok-line bg-ok-soft text-ok-ink",
+    warn: "border-[#F3DDA0] bg-warn-soft text-warn",
+    danger: "border-[#FFD6CC] bg-danger-soft text-danger",
+    neutral: "border-line-strong bg-white text-ink",
+  } as const;
+  return (
+    <span
+      className={cn(
+        "inline-flex min-h-9 items-center gap-1.5 rounded-pill border px-3 text-[12px] font-semibold uppercase tracking-[.08em]",
+        tones[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Tilted orange label with a hard ink shadow. */
+export function Sticker({
+  children,
+  className,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <span className={cn("sticker", className)} style={style}>
+      {children}
+    </span>
+  );
+}
+
+/** The red/orange hazard stripe between bands. */
+export function StripeBand({ thick = false }: { thick?: boolean }) {
+  return <div aria-hidden="true" className={cn("stripe-band", thick ? "h-3" : "h-2.5")} />;
+}
+
+/** Outlined display word behind a band. Decorative only. */
+export function GhostText({
+  children,
+  className,
+  onInk = false,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  onInk?: boolean;
+  style?: CSSProperties;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      style={style}
+      className={cn("ghost-text absolute", onInk && "ghost-text--on-ink", className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Underlined uppercase link with an arrow ("FULL TIMETABLE →"). */
+export function ArrowLink({
+  href,
+  children,
+  className,
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "whitespace-nowrap text-[13px] font-bold uppercase tracking-[.1em] text-ink underline underline-offset-4 hover:text-accent-hover",
+        className,
+      )}
+    >
+      {children} <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
 /**
- * The documented stand-in for a missing photo: diagonal --ph1/--ph2 stripes
- * plus a monospace label saying what should be there.
+ * Section header row: eyebrow + H2 on the left, a link or a note on the right,
+ * bottom-aligned — the pattern every board uses.
+ */
+export function SectionHeader({
+  eyebrow,
+  title,
+  aside,
+  as = "h2",
+  className,
+  onInk = false,
+  id,
+}: {
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  aside?: ReactNode;
+  as?: "h1" | "h2" | "h3";
+  className?: string;
+  onInk?: boolean;
+  id?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-3",
+        className,
+      )}
+    >
+      <div className="min-w-0">
+        {eyebrow ? <Eyebrow onInk={onInk}>{eyebrow}</Eyebrow> : null}
+        <Heading as={as} size="section" id={id}>
+          {title}
+        </Heading>
+      </div>
+      {aside ? (
+        <div className={cn("text-[14px]", onInk ? "text-ink-text" : "text-muted")}>{aside}</div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Three dots, filled to the MyGymDesk intensity (1–3). */
+export function SweatDots({
+  level,
+  className,
+  label = true,
+}: {
+  level: number;
+  className?: string;
+  label?: boolean;
+}) {
+  const n = Math.max(1, Math.min(3, Math.round(level || 1)));
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-[13px]", className)}>
+      {label ? <span>Sweat</span> : null}
+      <span
+        role="img"
+        aria-label={`Sweat level ${n} of 3`}
+        className="inline-flex gap-[3px]"
+      >
+        {[1, 2, 3].map((i) => (
+          <span
+            key={i}
+            className={cn(
+              "block h-2 w-2 rounded-full",
+              i <= n ? "bg-accent" : "bg-[#E6DCD4]",
+            )}
+          />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** "Home / Memberships" — real crumbs, never "/ /about" (client fix list). */
+export function Breadcrumbs({
+  items,
+  className,
+}: {
+  items: Array<{ label: string; href?: string }>;
+  className?: string;
+}) {
+  return (
+    <nav aria-label="Breadcrumb" className={cn("text-[13px] text-muted", className)}>
+      <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
+        <li>
+          <Link href="/" className="text-muted hover:text-ink">
+            Home
+          </Link>
+        </li>
+        {items.map((item) => (
+          <li key={item.label} className="flex items-center gap-1.5">
+            <span aria-hidden="true">/</span>
+            {item.href ? (
+              <Link href={item.href} className="text-muted hover:text-ink">
+                {item.label}
+              </Link>
+            ) : (
+              <span aria-current="page" className="text-ink">
+                {item.label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/**
+ * Missing-photo stand-in: grey diagonal stripes + a monospace label saying
+ * what belongs there.
  */
 export function StripedPlaceholder({
   label,
@@ -168,7 +414,7 @@ export function StripedPlaceholder({
       role="img"
       aria-label={label}
     >
-      <span className="text-center font-mono text-[10px] uppercase tracking-[.1em] text-muted">
+      <span className="text-center font-mono text-[11px] font-medium uppercase tracking-[.1em] text-muted">
         {label}
       </span>
     </div>
@@ -179,32 +425,36 @@ export function StripedPlaceholder({
 export function SkeletonBlock({ className }: { className?: string }) {
   return (
     <div
-      className={cn("animate-[shimmer_1.4s_ease-in-out_infinite] bg-surface2", className)}
+      className={cn(
+        "animate-[shimmer_1.4s_ease-in-out_infinite] rounded-[10px] bg-surface2",
+        className,
+      )}
     />
   );
 }
 
-/** Small uppercase status/flag chip that sits over imagery. */
+/** Small uppercase flag that sits over imagery or in a card corner. */
 export function Badge({
   children,
   tone = "dark",
   className,
 }: {
   children: ReactNode;
-  tone?: "dark" | "accent" | "muted" | "light";
+  tone?: "dark" | "accent" | "muted" | "light" | "ok" | "warn";
   className?: string;
 }) {
   const tones = {
-    dark: "bg-black/[.66] text-white",
+    dark: "bg-ink text-white",
     accent: "bg-accent text-accent-ink",
     muted: "bg-surface2 text-muted",
-    light: "bg-white/90 text-[#101013]",
+    light: "bg-white text-ink",
+    ok: "bg-ok-soft text-ok-ink",
+    warn: "bg-warn-soft text-warn",
   } as const;
-
   return (
     <span
       className={cn(
-        "inline-block rounded-pill px-[9px] py-[5px] text-[10px] font-bold uppercase tracking-[.1em]",
+        "inline-block rounded-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-[.1em]",
         tones[tone],
         className,
       )}
@@ -214,27 +464,34 @@ export function Badge({
   );
 }
 
-/** Section rhythm: 72–80px between sections, per the design system. */
+/** A full-bleed band. `cream` and `ink` are the two the boards alternate. */
 export function Section({
   children,
   className,
   band,
   id,
+  "aria-labelledby": labelledBy,
 }: {
   children: ReactNode;
   className?: string;
-  /** Alternating surface bands, per the design's section rhythm. */
-  band?: "surface" | "surface2" | "accent";
+  /** `accent` is the red free-trial band (About). */
+  band?: "white" | "cream" | "panel" | "ink" | "accent";
   id?: string;
+  "aria-labelledby"?: string;
 }) {
   const bands = {
-    surface: "bg-surface border-y border-line",
-    surface2: "bg-surface2 border-y border-line",
+    white: "bg-white",
+    cream: "bg-cream",
+    panel: "bg-surface2",
+    ink: "bg-ink text-white",
     accent: "bg-accent text-accent-ink",
   } as const;
-
   return (
-    <section id={id} className={cn(band && bands[band], className)}>
+    <section
+      id={id}
+      aria-labelledby={labelledBy}
+      className={cn(band && bands[band], className)}
+    >
       {children}
     </section>
   );

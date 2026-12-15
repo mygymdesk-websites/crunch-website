@@ -1,7 +1,4 @@
-import {
-  ClassCatalogSkeleton,
-} from "@/components/classes/ClassCatalog";
-import { TimetableSkeleton } from "@/components/classes/Timetable";
+import { ClassCatalogSkeleton } from "@/components/classes/ClassCatalog";
 import { Container, SkeletonBlock } from "@/components/ui/Primitives";
 
 /**
@@ -12,26 +9,19 @@ import { Container, SkeletonBlock } from "@/components/ui/Primitives";
  * `loading.tsx` starts streaming the response, which commits the HTTP status
  * before the page body runs — so any route that can call `notFound()` would
  * start answering 200 instead of 404. `/classes` has no dynamic child and no
- * not-found path, so a boundary here is safe. `/shop` and `/policies` do have
- * one, which is why they deliberately have no `loading.tsx`.
+ * not-found path, so a boundary here is safe.
  */
 export default function ClassesLoading() {
   return (
     <>
-      <Container className="pt-14">
-        <SkeletonBlock className="h-4 w-32 rounded-pill" />
-        <SkeletonBlock className="mt-5 h-12 w-full max-w-2xl rounded-lg" />
+      <Container className="pb-8 pt-16">
+        <SkeletonBlock className="h-3.5 w-44 rounded-pill" />
+        <SkeletonBlock className="mt-4 h-[clamp(80px,12vw,150px)] w-full max-w-2xl rounded-lg" />
         <SkeletonBlock className="mt-4 h-4 w-full max-w-xl rounded" />
       </Container>
-
-      <Container className="pt-14">
+      <Container className="pb-12">
         <ClassCatalogSkeleton />
       </Container>
-
-      <Container className="pt-14">
-        <TimetableSkeleton />
-      </Container>
-
       <span className="sr-only" role="status">
         Loading classes…
       </span>

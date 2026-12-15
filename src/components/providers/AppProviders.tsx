@@ -5,8 +5,6 @@ import type { ReactNode } from "react";
 import type { SiteLocation } from "@/lib/supabase/types";
 import { CartProvider } from "./CartProvider";
 import { LocationProvider } from "./LocationProvider";
-import type { Theme } from "@/lib/theme";
-import { ThemeProvider } from "./ThemeProvider";
 import { TrialModalProvider } from "./TrialModalProvider";
 
 /**
@@ -19,24 +17,19 @@ import { TrialModalProvider } from "./TrialModalProvider";
 export function AppProviders({
   locations,
   initialLocationSlug,
-  initialTheme,
   children,
 }: {
   locations: SiteLocation[];
   initialLocationSlug: string;
-  initialTheme: Theme;
   children: ReactNode;
 }) {
+  // No ThemeProvider: the V2 public site has one light palette. The admin
+  // panel keeps its own theme switch in its own root layout.
   return (
-    <ThemeProvider initialTheme={initialTheme}>
-      <LocationProvider
-        locations={locations}
-        initialSlug={initialLocationSlug}
-      >
-        <CartProvider>
-          <TrialModalProvider>{children}</TrialModalProvider>
-        </CartProvider>
-      </LocationProvider>
-    </ThemeProvider>
+    <LocationProvider locations={locations} initialSlug={initialLocationSlug}>
+      <CartProvider>
+        <TrialModalProvider>{children}</TrialModalProvider>
+      </CartProvider>
+    </LocationProvider>
   );
 }

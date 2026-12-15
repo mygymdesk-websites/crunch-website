@@ -3,18 +3,17 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * Form fields, per the design system's forms pattern:
- * 10px radius, 1px --line border, page-bg fill, accent border on focus.
- *
- * Every field is labelled. The design uses placeholders as labels; a
- * placeholder is not an accessible name, so the label is rendered visually
- * hidden and the placeholder is kept exactly as drawn.
+ * V2 form fields (`.in` / `.lbl` on the client's boards): 46 px tall, 10 px
+ * radius, #C9C9D0 border, white fill, visible uppercase label above. Ink
+ * border + red ring on focus. Labels are visible by default, as drawn;
+ * `showLabel={false}` keeps an accessible name without showing it.
  */
 
 const FIELD =
-  "w-full rounded-field border border-line bg-bg px-[15px] py-[13px] text-[14px] " +
-  "text-text placeholder:text-muted transition-colors duration-200 " +
-  "focus:border-accent focus:outline-none disabled:opacity-60";
+  "w-full min-h-[46px] rounded-field border border-field-line bg-white px-3.5 py-2.5 text-[15px] " +
+  "text-ink placeholder:text-[#8A8A94] transition-[border-color,box-shadow] duration-150 " +
+  "focus:border-ink focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:opacity-60 " +
+  "aria-[invalid=true]:border-danger";
 
 interface LabelProps {
   /** Accessible name. Rendered visually hidden unless `showLabel`. */
@@ -27,7 +26,7 @@ interface LabelProps {
 function FieldShell({
   id,
   label,
-  showLabel,
+  showLabel = true,
   hint,
   error,
   children,
@@ -38,16 +37,16 @@ function FieldShell({
         htmlFor={id}
         className={
           showLabel
-            ? "text-[11px] font-bold uppercase tracking-[.14em] text-muted"
+            ? "text-[12px] font-semibold uppercase tracking-[.06em] text-text"
             : "sr-only"
         }
       >
         {label}
       </label>
       {children}
-      {hint ? <p className="text-[11px] text-muted">{hint}</p> : null}
+      {hint ? <p className="m-0 text-[12px] text-muted">{hint}</p> : null}
       {error ? (
-        <p className="text-[12px] text-accent" role="alert">
+        <p className="m-0 text-[13px] font-medium text-danger" role="alert">
           {error}
         </p>
       ) : null}

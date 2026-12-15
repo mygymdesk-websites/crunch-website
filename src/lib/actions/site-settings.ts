@@ -3,7 +3,14 @@
 import { revalidatePath, updateTag } from "next/cache";
 
 import { canEditSettings, getAdminGate } from "@/lib/admin-auth";
+import {
+  MIGRATION_PENDING_NOTICE,
+  isSchemaMissing,
+  validateGymExtras,
+  type GymExtras,
+} from "@/lib/admin-content";
 import { SITE_SETTINGS_TAG } from "@/lib/site-settings";
+import { SITE_CONTENT_TAG } from "@/lib/trainers";
 import { mapEmbedSrc } from "@/lib/location-format";
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { OpeningHoursRow } from "@/lib/supabase/types";
@@ -20,6 +27,8 @@ import type { OpeningHoursRow } from "@/lib/supabase/types";
 export interface UpdateLocationResult {
   ok: boolean;
   message: string;
+  /** Saved, but with a caveat the admin should read (V2 extras dropped). */
+  warning?: boolean;
 }
 
 function text(form: FormData, key: string): string | null {
@@ -121,10 +130,39 @@ export async function updateLocation(
     }
   }
 
-  const { error } = await supabase
-    .from("site_settings")
-    .update(patch)
-    .eq("id", id);
+  // V2 display extras (migration 20261215090000) ride on the same form, but
+  // only when the editor rendered them live — it adds the `v2_extras` marker
+  // only once the columns exist. Without the marker the patch is exactly what
+  // it was before V2, so a pre-migration database never sees the new columns.
+  let extras: GymExtras | null = null;
+  if (form.get("v2_extras") === "1") {
+    const checked = validateGymExtras({
+      amenities: form.getAll("amenity"),
+      rating: form.get("google_rating"),
+      reviewCount: form.get("google_review_count"),
+      reviewsUrl: form.get("google_reviews_url"),
+    });
+    if (!checked.ok) return { ok: false, message: checked.message };
+    extras = checked.value;
+  }
+
+  const write = (values: Record<string, unknown>) =>
+    supabase.from("site_settings").update(values).eq("id", id);
+
+  let { error } = await write(extras ? { ...patch, ...extras } : patch);
+  let result: UpdateLocationResult = { ok: true, message: "Saved." };
+
+  // The columns disappeared between page load and save. The combined write
+  // failed as a whole, so retry the pre-V2 patch alone and say what was left.
+  if (error && extras && isSchemaMissing(error)) {
+    ({ error } = await write(patch));
+    result = {
+      ok: true,
+      warning: true,
+      message: `Gym details saved. The V2 display extras were not: ${MIGRATION_PENDING_NOTICE}.`,
+    };
+    extras = null;
+  }
 
   if (error) {
     // RLS refusing the write surfaces here as a Postgres error rather than a
@@ -139,7 +177,10 @@ export async function updateLocation(
   // rendered pages. Both are needed — without the tag the pages would
   // re-render against a cached copy of the old row.
   updateTag(SITE_SETTINGS_TAG);
+  // The public site reads the extras through the `site_settings_extras` view,
+  // cached under the site-content tag, not the site-settings one.
+  if (extras) updateTag(SITE_CONTENT_TAG);
   revalidatePath("/", "layout");
 
-  return { ok: true, message: "Saved." };
+  return result;
 }

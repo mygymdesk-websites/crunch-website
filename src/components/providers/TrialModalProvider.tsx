@@ -20,10 +20,12 @@ interface TrialModalContextValue {
 const TrialModalContext = createContext<TrialModalContextValue | null>(null);
 
 /**
- * The Book Free Trial modal is global — it opens from the header, the mobile
- * menu, the hero, the closing CTA band, the empty timetable and the contact
- * sidebar. Keeping its open state here means one modal instance in the layout
- * rather than one per trigger.
+ * The free-trial pop-up is global — it opens from class cards, the timetable,
+ * the contact sidebar and the home page (the header, mobile menu and footer
+ * band link to the full /free-trial page instead, for ads and WhatsApp).
+ * Keeping its open state here means one modal instance in the layout rather
+ * than one per trigger. `openTrial(interest?)` takes an interest or a class
+ * name; see `seedInterest` in TrialModal.
  */
 export function TrialModalProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false);

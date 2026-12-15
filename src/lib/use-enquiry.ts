@@ -17,6 +17,12 @@ export interface EnquiryInput {
   whatsappOptIn?: boolean;
   /** Honeypot value. Non-empty means a bot filled it in. */
   company?: string;
+  /**
+   * Which form this is, for the GymDesk lead source ("Website – PT consult").
+   * One of: home, free-trial, free-class, pt-consult, contact, memberships,
+   * classes, branch. Unknown values fall back to the enquiry source.
+   */
+  leadLabel?: string;
 }
 
 /**
@@ -56,6 +62,7 @@ export function useEnquiry(source: EnquirySource) {
             company: input.company,
             source,
             source_page: pathname,
+            lead_label: input.leadLabel,
           }),
         });
 

@@ -108,7 +108,7 @@ export function ResetPassword({ signedIn }: { signedIn: boolean }) {
           </>
         ) : (
           <form onSubmit={submit} noValidate>
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-[.16em] text-accent">
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-[.16em] text-accent-text">
               Crunch admin
             </div>
             <Heading as="h1" size="card" className="mb-1.5 !text-[26px]">

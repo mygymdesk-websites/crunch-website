@@ -1,6 +1,7 @@
 import { LocationEditor } from "@/components/admin/LocationEditor";
 import { Heading } from "@/components/ui/Primitives";
 import { canEditSettings, getAdminGate } from "@/lib/admin-auth";
+import { EMPTY_GYM_EXTRAS, readGymExtras } from "@/lib/admin-content";
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { SiteLocationAdmin } from "@/lib/supabase/types";
 
@@ -12,18 +13,26 @@ export const dynamic = "force-dynamic";
  * Reads the BASE table (not the public view) so admins can see and edit the
  * internal columns too — `mgd_location_id` and `is_active`. RLS allows that
  * read only for `is_admin()`.
+ *
+ * The V2 display extras (amenities, Google rating) come from a SEPARATE,
+ * fail-soft query: before the V2 migration it reports `pending` and each card
+ * shows those fields disabled with a notice, while the main read and save
+ * behave exactly as they did.
  */
 export default async function AdminSettingsPage() {
   const gate = await getAdminGate();
   if (gate.status !== "ok") return null;
 
   const supabase = await getServerSupabase();
-  const { data, error } = supabase
-    ? await supabase
-        .from("site_settings")
-        .select("*")
-        .order("display_order", { ascending: true })
-    : { data: null, error: null };
+  const [{ data, error }, extras] = await Promise.all([
+    supabase
+      ? supabase
+          .from("site_settings")
+          .select("*")
+          .order("display_order", { ascending: true })
+      : Promise.resolve({ data: null, error: null }),
+    readGymExtras(supabase),
+  ]);
 
   const locations = (data ?? []) as SiteLocationAdmin[];
   const canEdit = canEditSettings(gate.admin);
@@ -57,6 +66,14 @@ export default async function AdminSettingsPage() {
               key={location.id}
               location={location}
               canEdit={canEdit}
+              extras={
+                extras.status === "ready"
+                  ? {
+                      status: "ready",
+                      data: extras.data[location.id] ?? EMPTY_GYM_EXTRAS,
+                    }
+                  : extras
+              }
             />
           ))}
         </div>

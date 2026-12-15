@@ -9,36 +9,77 @@
    else — every component reads through the Tailwind theme mapping below.
 --------------------------------------------------------------------------- */
 
+/* V2 (client templates, 13 Dec 2026) — see design-export/v2/Main.dc.html.
+   One light palette. Dark values are kept only for the admin panel, which
+   has its own root layout and theme switch; the public site never sets
+   data-theme. */
 :root {
-  /* base */
-  --bg: #f6f4f1;
+  /* ground + ink */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface2: #ede9e3;
-  --text: #101013;
-  --muted: #5b5b63;
-  --line: rgba(0, 0, 0, 0.14);
+  --surface2: #f6f6f8; /* "Panel" */
+  --text: #101013; /* "Ink" */
+  --muted: #5b5b66;
+  --line: #e2e2e6;
+  --line-strong: #d0d0d6; /* chip + input borders */
+  --field-line: #c9c9d0;
+
+  /* Crunch red — ink text on it, never white */
   --accent: #ff3d14;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(255, 61, 20, 0.1);
+  --accent-ink: #101013;
+  --accent-soft: #fff0eb;
+  --accent-text: #d42e0c; /* red text on white, passes AA */
+  --accent-hover: #c42a08;
+  --accent-on-ink: #ff7a5c; /* red text on the ink band */
+
+  /* warm accents */
+  --cream: #fff6ef;
+  --cream-line: #f1e3d8;
+  --card-line: #ece6e1;
+  --orange: #fb8e49; /* stickers, the stripe */
+  --peach: #f6c9a8;
+
+  /* status */
+  --ok: #1c7a43;
+  --ok-soft: #e3f1ea;
+  --ok-line: #b5dcc6;
+  --ok-ink: #14532d;
+  --ok-on-ink: #7ce0a0;
+  --warn: #8a4b00;
+  --warn-soft: #fff0c7;
+  --danger: #9a2a0e;
+  --danger-soft: #fff4f1;
+
+  /* the ink band */
+  --ink: #101013;
+  --ink-line: #2a2a30;
+  --ink-text: #d9d9de;
+  --ink-muted: #a0a0aa;
+
   /* image-placeholder stripes */
-  --ph1: #e4e0da;
-  --ph2: #edeae5;
+  --ph1: #f1f1f3;
+  --ph2: #e7e7eb;
 
-  /* elevation — shadows only on floating elements */
-  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.26);
-  --shadow-menu: 0 18px 44px rgba(0, 0, 0, 0.2);
-  --shadow-featured: 0 18px 50px rgba(0, 0, 0, 0.16);
+  /* elevation — the template's hard offset shadows, plus menus */
+  --shadow-hard: 6px 6px 0 #101013;
+  --shadow-hard-sm: 3px 3px 0 #101013;
+  --shadow-btn: 0 3px 0 #101013;
+  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.18);
+  --shadow-menu: 0 18px 44px rgba(16, 16, 19, 0.16);
+  --shadow-featured: 0 18px 50px rgba(0, 0, 0, 0.12);
 
-  /* radii */
-  --radius-card: 14px;
+  /* radii — cards 22 on the boards, inputs 10, buttons pill */
+  --radius-card: 22px;
   --radius-field: 10px;
   --radius-pill: 999px;
 
   /* type */
   --font-display: var(--font-oswald), "Archivo Narrow", var(--font-archivo), sans-serif;
-  --font-body: var(--font-archivo), Helvetica, Arial, sans-serif;
+  --font-body: var(--font-archivo), system-ui, Helvetica, Arial, sans-serif;
+  --font-mono-ui: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
+/* Admin only (its root layout reads the theme cookie). */
 [data-theme="dark"] {
   --bg: #0b0b0c;
   --surface: #131316;
@@ -46,9 +87,13 @@
   --text: #f6f4f1;
   --muted: #9c9ca5;
   --line: rgba(255, 255, 255, 0.12);
-  --accent: #ff3d14;
-  --accent-ink: #ffffff;
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --field-line: rgba(255, 255, 255, 0.2);
+  --accent-ink: #101013;
   --accent-soft: rgba(255, 61, 20, 0.16);
+  --accent-text: #ff7a5c;
+  --cream: #1b1b20;
+  --card-line: rgba(255, 255, 255, 0.12);
   --ph1: #191920;
   --ph2: #212129;
   --shadow-menu: 0 18px 44px rgba(0, 0, 0, 0.34);
@@ -64,65 +109,99 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-field-line: var(--field-line);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-on-ink: var(--accent-on-ink);
+  --color-cream: var(--cream);
+  --color-cream-line: var(--cream-line);
+  --color-card-line: var(--card-line);
+  --color-orange: var(--orange);
+  --color-peach: var(--peach);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-line: var(--ok-line);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-on-ink: var(--ok-on-ink);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ink: var(--ink);
+  --color-ink-line: var(--ink-line);
+  --color-ink-text: var(--ink-text);
+  --color-ink-muted: var(--ink-muted);
   --color-ph1: var(--ph1);
   --color-ph2: var(--ph2);
 
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+  --font-mono: var(--font-mono-ui);
 
   --radius-card: var(--radius-card);
   --radius-field: var(--radius-field);
   --radius-pill: var(--radius-pill);
 
+  --shadow-hard: var(--shadow-hard);
+  --shadow-hard-sm: var(--shadow-hard-sm);
+  --shadow-btn: var(--shadow-btn);
   --shadow-float: var(--shadow-float);
   --shadow-menu: var(--shadow-menu);
   --shadow-featured: var(--shadow-featured);
 
-  /* 1320px max content width, per the design system */
-  --spacing-content: 1320px;
+  /* 1240px container + 32px side padding, per the token sheet */
+  --spacing-content: 1240px;
 }
 
 /* --------------------------------------------------------------------------
    Base — matches the export's reset exactly.
 -------------------------------------------------------------------------- */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* In @layer base so Tailwind utilities (text-white on an ink band, etc.)
+   always win over these element defaults. Unlayered CSS beats every layer in
+   Tailwind v4, which is how footer links once rendered ink-on-ink. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html,
-body {
-  margin: 0;
-  padding: 0;
-}
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
 
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-  /* `clip` (not `hidden`) so position:sticky headers keep working */
-  overflow-x: clip;
-}
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    /* `clip` (not `hidden`) so position:sticky headers keep working */
+    overflow-x: clip;
+  }
 
-a {
-  color: var(--text);
-  text-decoration: none;
-}
+  a {
+    color: var(--text);
+    text-decoration: none;
+  }
 
-a:hover {
-  color: var(--accent);
-}
+  a:hover {
+    color: var(--accent-hover);
+  }
 
-input,
-select,
-textarea,
-button {
-  font-family: inherit;
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -209,6 +288,16 @@ button {
     background-position: 28px 0;
   }
 }
+@keyframes slideInRight {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
 @keyframes shimmer {
   0% {
     opacity: 0.55;
@@ -250,10 +339,70 @@ button {
 /* Striped image placeholder, per the design system's documented pattern. */
 .striped-placeholder {
   background: repeating-linear-gradient(
-    48deg,
-    var(--ph1) 0 14px,
-    var(--ph2) 14px 28px
+    135deg,
+    var(--ph1) 0 10px,
+    var(--ph2) 10px 20px
   );
+}
+
+/* --------------------------------------------------------------------------
+   V2 template motifs — classes, not components, because they decorate
+   elements of every kind (sections, spans, headings).
+-------------------------------------------------------------------------- */
+
+/* In @layer components so utilities (hidden, text-[16px], !px-…) still win. */
+@layer components {
+  /* The red/orange hazard stripe between bands. */
+  .stripe-band {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--accent) 0 18px,
+      var(--orange) 18px 36px
+    );
+  }
+
+  /* Outlined display word set behind a band ("THRIVE", "TRAIN TRANSFORM…"). */
+  .ghost-text {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(16, 16, 19, 0.14);
+    line-height: 0.9;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+  .ghost-text--on-ink {
+    -webkit-text-stroke-color: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Tilted orange label with a hard ink shadow ("Most popular", "Up next"). */
+  .sticker {
+    display: inline-block;
+    transform: rotate(-4deg);
+    background: var(--orange);
+    color: #101013;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 #101013;
+    white-space: nowrap;
+  }
+}
+
+/* The printed site header must not repeat mid-page (client fix list). */
+@media print {
+  header[data-site-header] {
+    position: static !important;
+  }
+  [data-no-print] {
+    display: none !important;
+  }
 }
 
 /* Visible keyboard focus — the export styles focus on fields only, this keeps

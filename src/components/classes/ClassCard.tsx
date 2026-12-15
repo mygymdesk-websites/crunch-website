@@ -1,100 +1,139 @@
-"use client";
-
-import { useTrialModal } from "@/components/providers/TrialModalProvider";
-import { Button } from "@/components/ui/Button";
-import { CoverImage } from "@/components/ui/CoverImage";
-import { Badge, Heading } from "@/components/ui/Primitives";
+import { ButtonLink } from "@/components/ui/Button";
+import { SweatDots } from "@/components/ui/Primitives";
 import { formatDuration, formatINR } from "@/lib/format";
-import { CLASS_IMAGES } from "@/lib/fixtures/classes";
 import type { MgdClassType } from "@/lib/mgd/types";
+import { categoryStyle, sweatLabel } from "@/lib/schedule";
 
-/** `1` low · `2` medium · `3` high — the API's numeric scale, as words. */
-export function intensityLabel(intensity: number): string {
-  return intensity === 3 ? "High" : intensity === 1 ? "Low" : "Medium";
-}
-
-/** Chip tone per intensity, matching the design's Classes page. */
-function intensityTone(intensity: number): "accent" | "dark" | "light" {
-  if (intensity === 3) return "accent";
-  if (intensity === 2) return "dark";
-  return "light";
-}
+import { sportKey } from "./schedule-view";
 
 /**
- * A class-type card, shaped by the MGD `resource=catalog` row.
+ * A class-type card (Classes board §2): tinted header with the category chip,
+ * an outlined category word and the class name; then the blurb, three cream
+ * stat boxes, "Coach" + "When" summarised from this gym's timetable, and
+ * "See times" / "Try it free".
  *
- * The Book button opens the trial modal pre-set to that class. Real per-session
- * booking (order → Razorpay → confirm) is Phase 3 and needs a live session id,
- * which is why it is not faked here.
+ * The board's "Class photo" slot is left out on purpose: MyGymDesk has no
+ * class photo field yet and the client asked for no striped placeholders.
+ * Every stat box hides when its value is missing (price 0 = "not set" in the
+ * MyGymDesk contract, never "free").
  */
 export function ClassCard({
   classType,
-  showIntensityChip = false,
+  when = [],
+  coaches = [],
+  dropIn,
+  headingLevel = "h3",
 }: {
   classType: MgdClassType;
-  showIntensityChip?: boolean;
+  /** "Mon, Wed, Fri · 08:00" groups, from the gym's sessions. */
+  when?: string[];
+  coaches?: string[];
+  /** Drop-in price; defaults to the class type's own price. */
+  dropIn?: number;
+  headingLevel?: "h2" | "h3";
 }) {
-  const { openTrial } = useTrialModal();
-  const price = classType.priceNonMember;
+  const style = categoryStyle(classType.sport);
+  const price = dropIn ?? classType.priceNonMember;
+  const Heading = headingLevel;
+
+  const stats: Array<{ label: string; value: React.ReactNode }> = [
+    {
+      label: "Sweat level",
+      value: (
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <SweatDots level={classType.intensity} label={false} />
+          <strong>{sweatLabel(classType.intensity)}</strong>
+        </span>
+      ),
+    },
+  ];
+  if (classType.durationMin > 0) {
+    stats.push({ label: "Length", value: <strong>{formatDuration(classType.durationMin)}</strong> });
+  }
+  if (price > 0) {
+    stats.push({ label: "Drop-in", value: <strong>{formatINR(price)}</strong> });
+  }
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-card border border-line bg-surface transition-[transform,border-color] duration-300 hover:-translate-y-[3px] hover:border-accent">
-      <div className="relative h-[168px] overflow-hidden">
-        <CoverImage
-          src={CLASS_IMAGES[classType.name]}
-          alt={classType.name}
-          placeholderLabel={`class photo — ${classType.name.toLowerCase()}`}
-        />
-        {classType.sport ? (
-          <span className="absolute left-3 top-3">
-            <Badge tone="dark">{classType.sport}</Badge>
-          </span>
-        ) : null}
-        {showIntensityChip ? (
-          <span className="absolute right-3 top-3">
-            <Badge tone={intensityTone(classType.intensity)}>
-              {intensityLabel(classType.intensity)}
-            </Badge>
-          </span>
-        ) : null}
+    <article className="flex flex-col overflow-hidden rounded-card border border-card-line bg-white">
+      <div
+        className="relative flex min-h-[200px] flex-col justify-between gap-10 overflow-hidden px-[22px] pb-6 pt-[22px] sm:min-h-[220px]"
+        style={{ background: style.bg }}
+      >
+        <span
+          className="relative inline-flex w-fit items-center rounded-pill bg-white px-3 py-1.5 text-[12px] font-semibold uppercase tracking-[.08em]"
+          style={{ color: style.fg }}
+        >
+          {style.label}
+        </span>
+        <div
+          aria-hidden="true"
+          className="ghost-text absolute -bottom-3.5 -right-2.5 text-[72px] sm:text-[96px]"
+          style={{ WebkitTextStroke: "1.5px rgba(16,16,19,.12)" }}
+        >
+          {style.label}
+        </div>
+        <Heading className="relative m-0 max-w-[85%] font-display text-[30px] font-bold uppercase leading-[1.02] tracking-[.01em] text-ink sm:text-[36px]">
+          {classType.name}
+        </Heading>
       </div>
 
-      <div className="flex flex-auto flex-col p-[18px]">
-        <div className="mb-2 flex items-center gap-[9px]">
-          <Heading as="h3" size="card" className="!text-[18px]">
-            {classType.name}
-          </Heading>
-          {!showIntensityChip ? (
-            <span className="rounded border border-line px-2 py-[3px] text-[9px] font-bold uppercase tracking-[.08em] text-muted">
-              {intensityLabel(classType.intensity)}
-            </span>
-          ) : null}
-        </div>
+      <div className="@container flex flex-1 flex-col gap-3.5 px-[22px] py-5">
+        {classType.description ? (
+          <p className="m-0 text-[15px] leading-[1.55]">{classType.description}</p>
+        ) : null}
 
-        <p className="m-0 mb-4 flex-auto text-[13px] leading-[1.6] text-muted">
-          {classType.description}
-        </p>
+        <dl
+          className="m-0 grid gap-2 text-[12px]"
+          style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
+        >
+          {stats.map((stat) => (
+            <div key={stat.label} className="rounded-[12px] bg-cream p-2.5">
+              <dt className="mb-1 text-muted">{stat.label}</dt>
+              <dd className="m-0 text-[13px]">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
 
-        <div className="flex items-center justify-between gap-2.5 border-t border-line pt-3.5">
-          <div>
-            {/* price 0 = "no price set" in the MGD contract, never "free". */}
-            <span className="text-[15px] font-bold">
-              {price > 0 ? formatINR(price) : "Ask at the desk"}
-            </span>
-            {classType.durationMin ? (
-              <span className="text-[12px] text-muted">
-                {" "}
-                · {formatDuration(classType.durationMin)}
-              </span>
+        {coaches.length || when.length ? (
+          <dl className="m-0 grid gap-1 text-[14px]">
+            {coaches.length ? (
+              <div className="flex flex-wrap gap-x-1.5">
+                <dt className="text-muted">Coach</dt>
+                <dd className="m-0 font-bold">{coaches.join(" · ")}</dd>
+              </div>
             ) : null}
-          </div>
-          <Button
-            variant="quiet"
-            size="xs"
-            onClick={() => openTrial(classType.name)}
+            {when.length ? (
+              <div className="flex flex-wrap gap-x-1.5">
+                <dt className="text-muted">When</dt>
+                <dd className="m-0 font-bold">
+                  {when.map((group, i) => (
+                    <span key={group} className="whitespace-nowrap">
+                      {group}
+                      {i < when.length - 1 ? "; " : ""}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+
+        <div className="mt-auto grid gap-2.5 pt-1 @sm:grid-cols-2">
+          <ButtonLink
+            href={`/timetable?type=${encodeURIComponent(sportKey(classType.sport))}`}
+            variant="ink"
+            aria-label={`See times for ${classType.name}`}
           >
-            Book
-          </Button>
+            See times
+          </ButtonLink>
+          <ButtonLink
+            href={`/free-trial?class=${encodeURIComponent(classType.name)}`}
+            variant="outline"
+            aria-label={`Try ${classType.name} free`}
+          >
+            Try it free
+          </ButtonLink>
         </div>
       </div>
     </article>

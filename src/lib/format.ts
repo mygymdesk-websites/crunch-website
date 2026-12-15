@@ -45,19 +45,28 @@ export function toPaise(rupees: number): number {
 }
 
 /**
- * Display an Indian mobile number as `+91 98110 24680`.
+ * Display an Indian number: mobiles as `+91 98110 24680`, landlines split at
+ * the STD code — `+91 11 4123 4567` (two-digit metro codes) or
+ * `+91 124 411 5298` (three-digit codes). The client's fix list caught the
+ * Gurgaon landline rendering as a mobile ("+91 12441 15298").
  *
  * Accepts anything the MGD API or a form might hand over: bare 10 digits, a
  * `+91` or `91` prefix, a leading zero, or spaces. Anything that is not a
  * recognisable 10-digit Indian number is returned trimmed but unchanged rather
  * than mangled.
  */
+const TWO_DIGIT_STD = new Set(["11", "20", "22", "33", "40", "44", "79", "80"]);
+
 export function formatPhone(raw: string | null | undefined): string {
   if (!raw) return "";
   const digits = raw.replace(/\D/g, "");
   const local = digits.length > 10 ? digits.slice(-10) : digits;
   if (local.length !== 10) return raw.trim();
-  return `+91 ${local.slice(0, 5)} ${local.slice(5)}`;
+  if (/^[6-9]/.test(local)) return `+91 ${local.slice(0, 5)} ${local.slice(5)}`;
+  if (TWO_DIGIT_STD.has(local.slice(0, 2))) {
+    return `+91 ${local.slice(0, 2)} ${local.slice(2, 6)} ${local.slice(6)}`;
+  }
+  return `+91 ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
 }
 
 /** Strip a phone number to the E.164 form MGD de-duplicates on. */

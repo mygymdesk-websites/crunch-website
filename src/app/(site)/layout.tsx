@@ -1,32 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Oswald } from "next/font/google";
+import { Archivo, IBM_Plex_Mono, Oswald } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { AppProviders } from "@/components/providers/AppProviders";
-import { themeFromCookie } from "@/lib/theme";
 import { CartDrawer } from "@/components/shop/CartDrawer";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { StickyActions } from "@/components/site/StickyActions";
 import { TrialModal } from "@/components/site/TrialModal";
 import {
   LOCATION_STORAGE_KEY,
   SITE_DESCRIPTION,
   SITE_NAME,
-  THEME_STORAGE_KEY,
   siteUrl,
 } from "@/lib/site";
+import { getHeaderData } from "@/lib/header-data";
 import { getLocations, resolveLocation } from "@/lib/site-settings";
 
 import "../globals.css";
 
 /**
- * Oswald for display, Archivo for body/UI — per the design system.
- * Self-hosted by next/font so there is no render-blocking Google Fonts
- * request and no layout shift when the webfont lands.
+ * Oswald 700 for display, Archivo for body/UI, IBM Plex Mono for image
+ * placeholders — per the V2 token sheet. Self-hosted by next/font so there is
+ * no render-blocking Google Fonts request and no layout shift.
  */
 const oswald = Oswald({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["500", "600", "700"],
   variable: "--font-oswald",
   display: "swap",
 });
@@ -35,6 +35,14 @@ const archivo = Archivo({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-archivo",
+  display: "swap",
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  // 600 for the timetable times (the board sets them in Plex Mono 600).
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-mono",
   display: "swap",
 });
 
@@ -78,11 +86,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // The header pill and the accent band both read as chrome colour on mobile.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F6F4F1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0B0C" },
-  ],
+  // The ink top bar is the first thing on every page.
+  themeColor: "#101013",
 };
 
 export default async function RootLayout({
@@ -105,17 +110,14 @@ export default async function RootLayout({
     locations[0]?.slug ??
     "";
 
-  // Rendered into the HTML, so the first paint is already the right theme.
-  const theme = themeFromCookie(cookieStore.get(THEME_STORAGE_KEY)?.value);
-
   // The footer's GSTIN is state-wise, so it follows the selected branch.
   const currentLocation = await resolveLocation(initialSlug);
+  const header = await getHeaderData(currentLocation);
 
   return (
     <html
       lang="en-IN"
-      data-theme={theme === "dark" ? "dark" : undefined}
-      className={`${oswald.variable} ${archivo.variable}`}
+      className={`${oswald.variable} ${archivo.variable} ${plexMono.variable}`}
     >
       <body>
         <a
@@ -125,14 +127,11 @@ export default async function RootLayout({
           Skip to content
         </a>
 
-        <AppProviders
-          locations={locations}
-          initialLocationSlug={initialSlug}
-          initialTheme={theme}
-        >
-          <Header />
+        <AppProviders locations={locations} initialLocationSlug={initialSlug}>
+          <Header status={header.status} upNext={header.upNext} />
           <main id="main">{children}</main>
           <Footer locations={locations} currentLocation={currentLocation} />
+          <StickyActions />
           <TrialModal />
           <CartDrawer />
         </AppProviders>

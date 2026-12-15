@@ -1,0 +1,141 @@
+Crunch Fitness, Vasant Kunj ·
+Open now
+· closes 23:00
++91 75828 50085
+WhatsApp
+CRUNCH.
+CLASSES
+TIMETABLE
+MEMBERSHIPS
+PERSONAL TRAINING
+SHOP
+ABOUT
+CONTACT
+NEW DELHI
+1
+JOIN NOW
+UP NEXT
+HIIT with Rajveer · 19:00 · 10 spots
+•
+Bollywood Dance with Sameer · tomorrow 08:00
+•
+Zumba with Madhura · Thu 19:00
+•
+Quietest today: 12:00–14:00
+
+ONE FLOW FOR CLASSES, MEMBERSHIPS, PT AND PASSES
+
+CHECKOUT FLOW
+
+Opens as a side panel on desktop and a full screen on mobile, so the page behind stays put. Steps shown side by side here for the developers; users see one at a time.
+
+1
+SIGN IN
+MOBILE NUMBER
+
+We'll send a 6-digit code on WhatsApp/SMS.
+
+CODE
+VERIFY
+
+New here? Add your name and email after verifying. Member found → name pre-filled.
+
+2
+REVIEW
+Zumba · Mon 14 Dec · 19:00
+Tanu Ken · New Delhi · 60 min
+Use 1 class credit
+7 left
+Pay drop-in
+₹500
+Drop-in	₹500.00
+Incl. GST 18%	₹76.27
+Total	₹500.00
+I accept the gym guidelines and refund policy
+CONFIRM BOOKING
+3
+PAY
+RAZORPAY CHECKOUT (UPI · CARDS · NETBANKING)
+
+Shown only when money is due. On success Razorpay webhook → server verifies signature → records payment in MyGymDesk → creates booking / membership → issues GST invoice.
+
+Payment failed. Nothing was charged. Try again
+4
+CONFIRMED
+YOU'RE IN.
+
+Zumba · Mon 14 Dec · 19:00 at New Delhi. Confirmation sent on WhatsApp.
+
+ADD TO CALENDAR
+MY BOOKINGS
+
+Booking ref CF-VK-48213
+
+MEMBERSHIP VARIANT OF STEP 2
+
+Yearly · New Delhi
+Starts
+Referral code
+Referral bonus per plan [CONFIRM]
+Yearly	₹25,000.00
+Incl. GST 18%	₹3,813.56
+Total	₹25,000.00
+TRAIN TRANSFORM THRIVE
+COME SAY HI.
+
+First session's on us. Bring shoes, we'll bring the coach.
+
+BOOK FREE TRIAL
+WHATSAPP US
+CRUNCH.
+
+Train. Transform. Thrive.
+An independent Indian gym chain.
+
+IG
+FB
+WA
+
+NEW DELHI
+
+Plot 5, First Floor, Bhawani Kunj,
+Vasant Kunj, New Delhi 110070
++91 75828 50085
+hellovk@crunchfitness.in
+Mon–Sat 05:30–23:00 · Sun 10:00–17:00
+
+GURGAON
+
+SCO 16/17/18, Main Market, Above OM Sweets,
+Sector-31, Gurgaon 122002
++91 124 411 5298
+helloggn@crunchfitness.in
+Mon–Sun 05:30–23:00
+
+COMPANY
+
+About
+Classes
+Memberships
+Shop
+Contact
+
+POLICIES
+
+Refund policy
+Gym guidelines
+PT terms
+Terms of use
+Privacy
+© 2026 Crunch Fitness · GSTIN 07ABCFP2148P1ZV (shown for the selected gym)
+Payments by Razorpay · Shipping by Shiprocket
+
+FOR THE MYGYMDESK WEBSITE TEAM · NOT PART OF THE PAGE
+
+CHECKOUT FLOW
+#	SECTION	WHERE IT COMES FROM IN MYGYMDESK	BEHAVIOUR AND RULES
+1	Sign in	OTP to mobile; look up GymDesk member by phone.	Existing member → load credits, plan, dues. Not found → collect name + email, create member (or lead) at payment. Rate-limit OTP: 3 per 10 min.
+2	Review	Session or plan from GymDesk; member credits/packages; GST rate.	Prefer credits over payment when the member has them. Block if member has dues above threshold → "Please clear ₹X at the desk or pay now". Start date for plans: today to +30 days.
+3	Pay	Razorpay order created server side.	Never mark paid from the browser. Webhook → verify → record payment in GymDesk → create booking/membership → invoice. Timeout after 15 min releases held spot.
+4	Confirmed	GymDesk booking / membership id; WhatsApp confirmation.	.ics download for classes. Email GST invoice. Show ref number.
+Same component handles: class booking, waitlist join (no payment), membership purchase, PT package, day pass, sauna/steam pack.

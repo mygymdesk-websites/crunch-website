@@ -1,10 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -90,8 +92,42 @@ export function LocationProvider({
   );
 
   return (
-    <LocationContext.Provider value={value}>{children}</LocationContext.Provider>
+    <LocationContext.Provider value={value}>
+      {/* Suspense so reading search params never forces the root layout out of
+          static rendering (the 404 page is prerendered). */}
+      <Suspense fallback={null}>
+        <GymParamSync current={slug} locations={locations} select={setLocationSlug} />
+      </Suspense>
+      {children}
+    </LocationContext.Provider>
   );
+}
+
+/**
+ * `?gym=<slug>` on a client-side navigation — including one that changes only
+ * the query (/free-trial → /free-trial?gym=x). The proxy covers full page
+ * loads; this covers <Link> navigations, which only re-render the page
+ * segment, so header, footer and page stay on the same gym.
+ */
+function GymParamSync({
+  current,
+  locations,
+  select,
+}: {
+  current: string;
+  locations: SiteLocation[];
+  select: (slug: string) => void;
+}) {
+  const requested = useSearchParams().get("gym");
+  useEffect(() => {
+    if (requested && requested !== current && locations.some((l) => l.slug === requested)) {
+      select(requested);
+    }
+    // Only when the URL's gym changes — not when the visitor then picks
+    // another gym in the header while the old ?gym= is still in the URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requested]);
+  return null;
 }
 
 export function useLocation(): LocationContextValue {

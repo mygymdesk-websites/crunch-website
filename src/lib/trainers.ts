@@ -22,6 +22,10 @@ export interface Trainer {
   location_id: string | null;
   image_url: string | null;
   display_order: number;
+  /** V2: "Ask me about: tight hamstrings". Null until the migration + admin. */
+  ask_me_about?: string | null;
+  /** V2: PT level shown on the Personal training page. */
+  pt_level?: string | null;
 }
 
 export type ImageSlot = "home_hero" | "about_hero";
@@ -40,10 +44,24 @@ export const getTrainers = cache(async (): Promise<Trainer[]> => {
   });
   if (!supabase) return [];
 
-  const { data, error } = await supabase
+  const BASE = "id, name, role, specialism, location_id, image_url, display_order";
+  const first = await supabase
     .from("trainers_public")
-    .select("id, name, role, specialism, location_id, image_url, display_order")
+    .select(`${BASE}, ask_me_about, pt_level`)
     .order("display_order", { ascending: true });
+  let data: unknown[] | null = first.data;
+  let error = first.error;
+
+  // Before the V2 migration is applied the two new columns do not exist yet.
+  // Fall back to the original columns rather than losing the whole section.
+  if (error) {
+    const fallback = await supabase
+      .from("trainers_public")
+      .select(BASE)
+      .order("display_order", { ascending: true });
+    data = fallback.data;
+    error = fallback.error;
+  }
 
   if (error) {
     // A missing coaches section is a cosmetic loss; a crashed homepage is not.

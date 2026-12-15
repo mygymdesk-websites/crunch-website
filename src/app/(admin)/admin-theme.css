@@ -1,0 +1,34 @@
+/* ---------------------------------------------------------------------------
+   Admin-only theme repairs. Imported by the admin root layout alone, after
+   globals.css, so nothing here can reach the public site (which never sets
+   data-theme anyway).
+
+   The V2 tokens are drawn for the public site's white ground. The admin keeps
+   a dark theme, and two things in the shared kit don't survive it:
+
+   1. Status colours (--ok, --warn, --danger) have no dark values, so green,
+      amber and brick-red text sat at roughly 2:1 on the dark surface.
+   2. Field labels (src/components/ui/Field.tsx) are drawn in `text-ink`,
+      which is #101013 in both themes — invisible on #131316. On white,
+      --ink and --text are the same colour, so pointing the label at --text
+      changes nothing in light mode. (The proper fix is `text-text` on that
+      label; this rule becomes a no-op once it lands.)
+
+   Unlayered on purpose: Tailwind v4 utilities live in @layer utilities, and
+   unlayered CSS outranks every layer.
+--------------------------------------------------------------------------- */
+
+[data-theme="dark"] {
+  --ok: #7ce0a0;
+  --ok-soft: rgba(124, 224, 160, 0.12);
+  --ok-line: rgba(124, 224, 160, 0.38);
+  --ok-ink: #b9f0cc;
+  --warn: #ffc56b;
+  --warn-soft: rgba(255, 197, 107, 0.12);
+  --danger: #ff8a70;
+  --danger-soft: rgba(255, 61, 20, 0.14);
+}
+
+[data-theme="dark"] label.text-ink {
+  color: var(--text);
+}

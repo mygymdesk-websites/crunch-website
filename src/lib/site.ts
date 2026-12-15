@@ -31,25 +31,42 @@ export function siteUrl(): string {
   );
 }
 
-/** Primary navigation. Blog and Gallery are deliberately out of scope. */
+/** Primary navigation, in the order the client's header draws it. */
 export const NAV_LINKS = [
-  { href: "/", label: "Home" },
+  { href: "/classes", label: "Classes" },
+  { href: "/timetable", label: "Timetable" },
+  { href: "/memberships", label: "Memberships" },
+  { href: "/personal-training", label: "Personal training" },
+  { href: "/shop", label: "Shop" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
+] as const;
+
+/** Footer "Company" column. */
+export const COMPANY_LINKS = [
   { href: "/about", label: "About" },
   { href: "/classes", label: "Classes" },
-  { href: "/packages", label: "Packages" },
+  { href: "/memberships", label: "Memberships" },
   { href: "/shop", label: "Shop" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
+/**
+ * Policy pages. The client recommends a fifth (PT terms, from their policy
+ * manual); it joins this list when the copy exists — no dead link before.
+ */
 export const POLICY_LINKS = [
-  { href: "/policies/refund", label: "Refund Policy" },
-  { href: "/policies/guidelines", label: "Gym Guidelines & Etiquette" },
-  { href: "/policies/terms", label: "Terms of Use" },
-  { href: "/policies/privacy", label: "Privacy Policy" },
+  { href: "/policies/refund", label: "Refund policy" },
+  { href: "/policies/guidelines", label: "Gym guidelines" },
+  { href: "/policies/terms", label: "Terms of use" },
+  { href: "/policies/privacy", label: "Privacy" },
 ] as const;
 
+/** The brand line from the token sheet. */
+export const TAGLINE = "Train. Transform. Thrive.";
+
 /** Breakpoint the design uses to swap the header into hamburger mode. */
-export const WIDE_MEDIA_QUERY = "(min-width: 1220px)";
+export const WIDE_MEDIA_QUERY = "(min-width: 1280px)";
 
 /** Cookie/localStorage key for the visitor's chosen location. */
 export const LOCATION_STORAGE_KEY = "cf.location";
