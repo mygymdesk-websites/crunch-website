@@ -28,6 +28,11 @@ import { getTrainers } from "@/lib/trainers";
  * Branch page — one template for every active gym (/vasant-kunj, /gurgaon …),
  * from the client's Branch board (02). The slug comes from site_settings, so a
  * new gym gets its page with no code change; an unknown or inactive slug 404s.
+ *
+ * NO loading.tsx in this folder. This route matches EVERY single-segment URL,
+ * and a loading boundary streams the response, committing HTTP 200 before
+ * notFound() runs — /anything-mistyped would become a soft 200 (see commit
+ * 45399de for the same bug at the group root).
  */
 
 type Props = { params: Promise<{ branch: string }> };
