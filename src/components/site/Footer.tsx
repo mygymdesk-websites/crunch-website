@@ -7,7 +7,7 @@ import { formatPhone } from "@/lib/format";
 import { locationHoursLine } from "@/lib/hours";
 import { addressLines, telLink, whatsappLink } from "@/lib/location-format";
 import { COMPANY_LINKS, LEGAL, POLICY_LINKS, TAGLINE } from "@/lib/site";
-import type { LocationSocials, SiteLocation } from "@/lib/supabase/types";
+import type { SiteLocation } from "@/lib/supabase/types";
 
 /**
  * The V2 footer: the stripe, the ink "Come say hi." band, then one column per
@@ -66,7 +66,6 @@ export function Footer({
               <br />
               An independent Indian gym chain.
             </p>
-            <SocialRow socials={brand?.socials} />
           </div>
 
           {locations.map((location) => (
@@ -90,6 +89,7 @@ export function Footer({
                 </a>
                 <span className="block">{locationHoursLine(location)}</span>
               </address>
+              <SocialRow location={location} />
             </div>
           ))}
 
@@ -128,36 +128,33 @@ export function Footer({
   );
 }
 
-/** IG / FB / WA chips. A channel with no URL is an inert mark, never `href="#"`. */
-function SocialRow({ socials }: { socials?: LocationSocials }) {
+/** One gym's own IG / FB / YT / WA chips. A channel with no URL is left out. */
+function SocialRow({ location }: { location: SiteLocation }) {
+  const { socials, short_name } = location;
   const channels = [
     { key: "ig", label: "IG", href: socials?.instagram, title: "Instagram" },
     { key: "fb", label: "FB", href: socials?.facebook, title: "Facebook" },
-    { key: "wa", label: "WA", href: socials?.whatsapp, title: "WhatsApp" },
-  ];
+    { key: "yt", label: "YT", href: socials?.youtube, title: "YouTube" },
+    { key: "wa", label: "WA", href: whatsappLink(location), title: "WhatsApp" },
+  ].filter((c) => c.href);
+  if (channels.length === 0) return null;
   const shell =
     "inline-flex min-h-9 items-center rounded-pill border border-[#444] px-3 text-[12px] font-semibold uppercase tracking-[.08em]";
   return (
-    <div className="mt-4 flex gap-2">
-      {channels.map((c) =>
-        c.href ? (
-          <a
-            key={c.key}
-            href={c.href}
-            title={c.title}
-            aria-label={c.title}
-            target="_blank"
-            rel="noreferrer noopener"
-            className={`${shell} text-white underline hover:border-white hover:text-white`}
-          >
-            {c.label}
-          </a>
-        ) : (
-          <span key={c.key} aria-hidden="true" className={`${shell} text-ink-muted`}>
-            {c.label}
-          </span>
-        ),
-      )}
+    <div className="mt-4 flex flex-wrap gap-2">
+      {channels.map((c) => (
+        <a
+          key={c.key}
+          href={c.href ?? undefined}
+          title={`${c.title}, ${short_name}`}
+          aria-label={`${c.title}, ${short_name}`}
+          target="_blank"
+          rel="noreferrer noopener"
+          className={`${shell} text-white underline hover:border-white hover:text-white`}
+        >
+          {c.label}
+        </a>
+      ))}
     </div>
   );
 }
