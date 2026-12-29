@@ -284,6 +284,14 @@ export function LocationEditor({
           disabled={!canEdit}
         />
         <Input
+          id={`${location.id}-yt`}
+          name="social_youtube"
+          label="YouTube URL"
+          showLabel
+          defaultValue={location.socials?.youtube ?? ""}
+          disabled={!canEdit}
+        />
+        <Input
           id={`${location.id}-wal`}
           name="social_whatsapp"
           label="WhatsApp link"

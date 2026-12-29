@@ -93,6 +93,46 @@
       "display_order": 2,
       "hero_image_url": null,
       "gstin": null
+    },
+    {
+      "slug": "faridkot",
+      "name": "Crunch Fitness, Faridkot",
+      "short_name": "Faridkot",
+      "address_line1": "1st & 2nd Floor, 1/558, Kotkapura Road",
+      "address_line2": "Dogar Basti",
+      "city": "Faridkot",
+      "state": "Punjab",
+      "postal_code": "151203",
+      "transit_note": null,
+      "phone": "+919253029329",
+      "whatsapp": "+919253029329",
+      "email": "crunchfitnessfdk@gmail.com",
+      "hours_summary": "Mon–Sat · 04:00 – 22:00",
+      "hours": [
+        {
+          "label": "Monday – Saturday",
+          "value": "04:00 – 22:00"
+        },
+        {
+          "label": "Sunday",
+          "value": "Closed"
+        }
+      ],
+      "closed_note": null,
+      "map_embed_url": null,
+      "map_link_url": null,
+      "latitude": null,
+      "longitude": null,
+      "socials": {
+        "instagram": "https://www.instagram.com/crunchfitnessfdk",
+        "whatsapp": "https://wa.me/919253029329"
+      },
+      "mgd_location_id": "1385b85d-53bc-4517-88c0-be9adb977331",
+      "is_active": false,
+      "is_default": false,
+      "display_order": 3,
+      "hero_image_url": null,
+      "gstin": "03AAIFU0939N1ZV"
     }
   ]
 }

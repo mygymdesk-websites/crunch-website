@@ -99,6 +99,7 @@ export async function updateLocation(
     socials: {
       instagram: text(form, "social_instagram"),
       facebook: text(form, "social_facebook"),
+      youtube: text(form, "social_youtube"),
       whatsapp: text(form, "social_whatsapp"),
     },
     // Uploaded via the image picker, which writes the resulting public URL
